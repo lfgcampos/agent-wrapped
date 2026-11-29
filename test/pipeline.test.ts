@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { analyseSource } from '../src/pipeline.js';
 import { claudeCode } from '../src/sources/claude-code/index.js';
 import { localDay } from '../src/stats.js';
 import type { Source } from '../src/sources/types.js';
+import type { TranscriptFile } from '../src/types.js';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const fixtureHome = join(repo, 'test', 'fixtures', 'claude-code');
@@ -85,6 +86,58 @@ test('a window with no activity in it reports the cutoff, not "not found"', asyn
   assert.equal(outcome.reason, 'empty-window');
   if (outcome.reason !== 'empty-window') throw new Error('unreachable');
   assert.equal(outcome.cutoff, localDay(since.toISOString()));
+});
+
+test('--since opens a file last written earlier on the cutoff day, and skips one written before that day', async () => {
+  // The record filter keeps the whole cutoff local day, so the file pre-filter
+  // must use the start of that day too. Otherwise a window such as 30d, whose
+  // since carries the time of day the command runs, drops a file written that
+  // morning before it is opened, and the day's figures depend on the clock.
+  const home = await mkdtemp(join(tmpdir(), 'aw-since-day-'));
+  const project = join(home, '.claude', 'projects', '-Users-me-p');
+  await mkdir(project, { recursive: true });
+  const line = (id: string, ts: string) => JSON.stringify({
+    type: 'assistant', timestamp: ts, requestId: `r-${id}`,
+    message: { id, model: 'claude-sonnet-4-5-20250929', usage: { input_tokens: 1, output_tokens: 1 }, content: [] },
+  }) + '\n';
+  const sameDay = join(project, 'same-day.jsonl');
+  const dayBefore = join(project, 'day-before.jsonl');
+  await writeFile(sameDay, line('m-same', new Date('2026-08-04T08:00:00.000').toISOString()));
+  await writeFile(dayBefore, line('m-before', new Date('2026-08-03T22:00:00.000').toISOString()));
+  const sameDayMtime = new Date('2026-08-04T09:00:00.000');
+  const dayBeforeMtime = new Date('2026-08-03T23:00:00.000');
+  await utimes(sameDay, sameDayMtime, sameDayMtime);
+  await utimes(dayBefore, dayBeforeMtime, dayBeforeMtime);
+
+  const opened: string[] = [];
+  const spy: Source = {
+    ...claudeCode,
+    async parse(files: TranscriptFile[]) {
+      opened.push(...files.map((f) => f.path));
+      return claudeCode.parse(files);
+    },
+  };
+  const since = new Date('2026-08-04T12:00:00.000');
+  const outcome = await analyseSource(spy, home, { since, save: false, now: NOW });
+  if (!outcome.ok) throw new Error(`expected a successful outcome, got reason: ${outcome.reason}`);
+  assert.deepEqual(opened, [sameDay], 'only the file written on the cutoff day is opened');
+  assert.equal(outcome.result.stats.calls, 1);
+});
+
+test('--since on the first day a Date can hold keeps every file', async () => {
+  // West of UTC, local midnight of that day is before the earliest valid Date,
+  // so the start of the cutoff day is NaN. The pre-filter must not drop every file.
+  const savedTz = process.env.TZ;
+  process.env.TZ = 'Pacific/Pago_Pago';
+  try {
+    const since = new Date(-8.64e15);
+    const outcome = await analyseSource(claudeCode, fixtureHome, { since, save: false, now: NOW });
+    if (!outcome.ok) throw new Error(`expected a successful outcome, got reason: ${outcome.reason}`);
+    assert.equal(outcome.result.stats.calls, 5);
+  } finally {
+    if (savedTz === undefined) delete process.env.TZ;
+    else process.env.TZ = savedTz;
+  }
 });
 
 test('files that hold no usable records report no-records with the file count', async () => {
