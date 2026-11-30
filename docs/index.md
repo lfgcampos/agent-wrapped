@@ -48,7 +48,7 @@ Node 22 or newer. No install, no account, no config.
 
 | Flag | What it does |
 |---|---|
-| `--since <window>` | Limit to a window: `30d`, `12w`, `6m`, or a date like `2026-08-01`. Faster than a full run — transcripts older than the cutoff are never opened. |
+| `--since <window>` | Limit to a window: `30d`, `12w`, `6m`, or a date like `2026-08-01`. Faster than a full run — files older than the cutoff are skipped. |
 | `--source <id>` | Read only one agent, e.g. `claude-code`. Without it, every agent found on the machine is read — detection, not configuration. |
 | `--html` | Write a self-contained page to `~/.agent-wrapped/card.html`, with a Save-as-image button that renders a 1200×630 PNG in your browser. |
 | `--json` | Print the raw stats, for your own charts. |
@@ -114,7 +114,7 @@ They answer different questions. `/insights` asks a model to write a narrative a
 
 ### Does it work with Cursor, Codex, or other coding agents?
 
-Not yet — Claude Code is the only implementation today. Architecturally it is no longer Claude-Code-only: agents sit behind a source interface, and every agent found on your machine is read without a flag, so adding one is a new source rather than a rewrite. Cursor and Codex support are tracked as [issue 3](https://github.com/lfgcampos/agent-wrapped/issues/3) and [issue 4](https://github.com/lfgcampos/agent-wrapped/issues/4), not something to file a new issue for.
+Codex is supported and Cursor is not yet. Codex sessions are read from ~/.codex/sessions as a second source, but the reader was built from the format Codex writes and has not been checked against a real session file, so treat its numbers as unverified. Cursor support is tracked as [issue 4](https://github.com/lfgcampos/agent-wrapped/issues/4), not something to file a new issue for.
 
 ### What are the requirements?
 

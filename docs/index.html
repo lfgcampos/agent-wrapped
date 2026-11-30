@@ -104,7 +104,7 @@
           "name": "Does it work with Cursor, Codex, or other coding agents?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Not yet — Claude Code is the only implementation today. Architecturally it is no longer Claude-Code-only: agents sit behind a source interface, and every agent found on your machine is read without a flag, so adding one is a new source rather than a rewrite. Cursor and Codex support are tracked as issue 3 and issue 4, not something to file a new issue for."
+            "text": "Codex is supported and Cursor is not yet. Codex sessions are read from ~/.codex/sessions as a second source, but the reader was built from the format Codex writes and has not been checked against a real session file, so treat its numbers as unverified. Cursor support is tracked as issue 4, not something to file a new issue for."
           }
         }
       ]
@@ -344,7 +344,7 @@
   <dl>
     <dt>--since 30d</dt>
     <dd>Limit to a window: <code>30d</code>, <code>12w</code>, <code>6m</code>, or a
-        date. Faster than a full run — older transcripts are never opened.</dd>
+        date. Faster than a full run — files older than the window are skipped.</dd>
     <dt>--source claude-code</dt>
     <dd>Read only one agent. Without it, every agent found on the machine is
         read — detection, not configuration.</dd>
@@ -393,11 +393,10 @@
      with no model call, in a form you can share.</p>
 
   <h3>Does it work with Cursor, Codex, or other coding agents?</h3>
-  <p>Not yet — Claude Code is the only implementation today. Architecturally it is
-     no longer Claude-Code-only: agents sit behind a source interface, and every
-     agent found on your machine is read without a flag, so adding one is a new
-     source rather than a rewrite. Cursor and Codex support are tracked as
-     <a href="https://github.com/lfgcampos/agent-wrapped/issues/3">issue 3</a> and
+  <p>Codex is supported and Cursor is not yet. Codex sessions are read from
+     ~/.codex/sessions as a second source, but the reader was built from the
+     format Codex writes and has not been checked against a real session file, so
+     treat its numbers as unverified. Cursor support is tracked as
      <a href="https://github.com/lfgcampos/agent-wrapped/issues/4">issue 4</a>, not
      something to file a new issue for.</p>
 
