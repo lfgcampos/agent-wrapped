@@ -100,7 +100,9 @@ export async function analyseSource(
     const stats = computeStats(records);
     const rhythm = computeRhythm(records, now);
     const disk = computeDisk(files, stats);
-    const pruning = source.pruning ? await source.pruning(home, stats, disk) : null;
+    // Retention advice needs the full history: under --since, the day count is
+    // the window's and the disk rate divides whole files by the window's days.
+    const pruning = source.pruning && !opts.since ? await source.pruning(home, stats, disk) : null;
 
     const dir = snapshotDir(home);
     const today = todayStamp(now);

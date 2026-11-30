@@ -6,6 +6,10 @@ Each released version needs a section here — the release workflow reads it as 
 
 ## [Unreleased]
 
+### Fixed
+
+- **A `--since` run gives no retention advice.** Its day count covered only the window. Its disk rate divided whole transcript files by the window's days. So the "days of history" warning, the suggested `cleanupPeriodDays` and the cost of a year were wrong. The card of a `--since` run has no retention warning. Its `--json` has `pruning` set to null. A full run still gives the advice.
+
 ## [0.5.0]
 
 ### Added
