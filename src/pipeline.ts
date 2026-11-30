@@ -13,7 +13,8 @@ export interface SourceResult {
   stats: Stats;
   rhythm: Rhythm;
   signals: Signals;
-  disk: Disk;
+  /** Null under --since: the kept files hold history from before the window. */
+  disk: Disk | null;
   pruning: Pruning | null;
   previous: Snapshot | null;
   delta: Delta | null;
@@ -99,8 +100,8 @@ export async function analyseSource(
 
     const stats = computeStats(records);
     const rhythm = computeRhythm(records, now);
-    const disk = computeDisk(files, stats);
-    const pruning = source.pruning ? await source.pruning(home, stats, disk) : null;
+    const disk = opts.since ? null : computeDisk(files, stats);
+    const pruning = source.pruning && disk ? await source.pruning(home, stats, disk) : null;
 
     const dir = snapshotDir(home);
     const today = todayStamp(now);
