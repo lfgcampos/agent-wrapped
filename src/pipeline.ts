@@ -76,9 +76,17 @@ export async function analyseSource(
 
     let files = await source.discover(root);
     if (files.length === 0) return { ok: false, reason: 'not-installed' };
-    // A file last written before the cutoff cannot hold records after it, so it
-    // is skipped without ever being opened. --since makes the scan cheaper.
-    if (opts.since) files = files.filter((f) => f.mtime >= opts.since!.getTime());
+    // The record filter below keeps the whole cutoff local day, so the file
+    // pre-filter compares against the start of that day, not the since instant.
+    // A file last written before that day cannot hold a record the window keeps,
+    // so it is skipped without ever being opened. --since makes the scan cheaper.
+    if (opts.since) {
+      const dayStart = new Date(opts.since);
+      dayStart.setHours(0, 0, 0, 0);
+      // On the first day a Date can hold, local midnight can fall before the
+      // earliest valid Date and come out NaN. No file is older than that day.
+      if (!Number.isNaN(dayStart.getTime())) files = files.filter((f) => f.mtime >= dayStart.getTime());
+    }
 
     let { records, signals } = await source.parse(files);
     if (opts.since) {

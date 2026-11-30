@@ -8,6 +8,7 @@ import { SOURCES, detectSources, selectSources } from '../../src/sources/index.j
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const fixtureHome = join(repo, 'test', 'fixtures', 'claude-code');
+const codexHome = join(repo, 'test', 'fixtures', 'codex');
 
 test('every registered source has a unique id', () => {
   const ids = SOURCES.map((s) => s.id);
@@ -16,6 +17,16 @@ test('every registered source has a unique id', () => {
 
 test('detection finds an installed source without being asked', () => {
   assert.deepEqual(detectSources(fixtureHome).map((s) => s.id), ['claude-code']);
+});
+
+test('detection finds codex under its fixture home', () => {
+  assert.deepEqual(detectSources(codexHome).map((s) => s.id), ['codex']);
+});
+
+test('--source codex narrows to codex', () => {
+  const { sources, error } = selectSources(codexHome, 'codex');
+  assert.equal(error, undefined);
+  assert.deepEqual(sources.map((s) => s.id), ['codex']);
 });
 
 test('a home with nothing installed detects nothing', async () => {
@@ -32,7 +43,7 @@ test('--source narrows to one source', () => {
 test('an unknown --source names the ids that would have worked', () => {
   const { error } = selectSources(fixtureHome, 'nope');
   assert.match(error ?? '', /nope/);
-  assert.match(error ?? '', /claude-code/);
+  assert.match(error ?? '', /claude-code, codex/);
 });
 
 test('--source naming a source that is not installed is not an error', async () => {
