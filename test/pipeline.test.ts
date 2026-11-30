@@ -64,7 +64,7 @@ test('analysing a source produces stats, rhythm and disk together', async () => 
   const r = outcome.result;
   assert.equal(r.id, 'claude-code');
   assert.equal(r.label, 'Claude Code');
-  assert.equal(r.stats.calls, 5);
+  assert.equal(r.stats.calls, 6);
   assert.ok(r.disk.bytesOnDisk > 0, 'disk figures come from the discovered files');
   assert.ok(r.pruning, 'Claude Code supplies pruning advice');
 });
@@ -133,7 +133,7 @@ test('--since on the first day a Date can hold keeps every file', async () => {
     const since = new Date(-8.64e15);
     const outcome = await analyseSource(claudeCode, fixtureHome, { since, save: false, now: NOW });
     if (!outcome.ok) throw new Error(`expected a successful outcome, got reason: ${outcome.reason}`);
-    assert.equal(outcome.result.stats.calls, 5);
+    assert.equal(outcome.result.stats.calls, 6);
   } finally {
     if (savedTz === undefined) delete process.env.TZ;
     else process.env.TZ = savedTz;
