@@ -1,11 +1,12 @@
 import type { Source } from './types.js';
 import { claudeCode } from './claude-code/index.js';
+import { codex } from './codex/index.js';
 
 /**
  * Every source this build knows about. Registry order is card order, so the
  * output is stable rather than depending on which directories happen to exist.
  */
-export const SOURCES: ReadonlyArray<Source> = [claudeCode];
+export const SOURCES: ReadonlyArray<Source> = [claudeCode, codex];
 
 /**
  * Sources whose data is actually on this machine.

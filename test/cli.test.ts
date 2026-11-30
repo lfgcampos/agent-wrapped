@@ -60,7 +60,7 @@ test('--json never emits a project name', async () => {
 
 test('reports a clear message when there are no transcripts', async () => {
   const empty = await mkdtemp(join(tmpdir(), 'aw-'));
-  const out = await run([], empty);
+  const out = await run(['--source', 'claude-code'], empty);
   assert.match(out, /No Claude Code transcripts found/);
 });
 
@@ -74,7 +74,12 @@ test('--json on an all-failed run still returns parseable JSON, keyed by source'
   const empty = await mkdtemp(join(tmpdir(), 'aw-'));
   const out = await run(['--json'], empty);
   const parsed = JSON.parse(out);
-  assert.deepEqual(parsed, { sources: { 'claude-code': { label: 'Claude Code', reason: 'not-installed' } } });
+  assert.deepEqual(parsed, {
+    sources: {
+      'claude-code': { label: 'Claude Code', reason: 'not-installed' },
+      codex: { label: 'Codex', reason: 'not-installed' },
+    },
+  });
 });
 
 test('--html writes into the tool directory under the given home', async () => {
