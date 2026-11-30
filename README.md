@@ -63,7 +63,7 @@ npx @lfgcampos/agent-wrapped --no-save       # skip writing a snapshot
 npx @lfgcampos/agent-wrapped --help
 ```
 
-`--since` is *faster* than a full run: any transcript last written before the cutoff is skipped without being opened.
+`--since` is *faster* than a full run: any transcript last written before the cutoff is skipped without being opened. A run with `--since` saves no snapshot and is not compared to one.
 
 ## Build history without hoarding transcripts
 

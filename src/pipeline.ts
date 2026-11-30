@@ -104,7 +104,9 @@ export async function analyseSource(
 
     const dir = snapshotDir(home);
     const today = todayStamp(now);
-    const previous = await loadPrevious(dir, today, source.id);
+    // A snapshot always holds full history, because a --since run never saves
+    // one. A window compared to it would show a false change and a false gap of deleted history.
+    const previous = opts.since ? null : await loadPrevious(dir, today, source.id);
     const delta = previous ? computeDelta(previous, stats) : null;
 
     let savedTo: string | null = null;
