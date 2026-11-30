@@ -174,7 +174,7 @@ export function renderTerminal(result: SourceResult): string {
     }
   }
 
-  if (pruning?.atRisk) {
+  if (pruning?.atRisk && disk) {
     lines.push('');
     lines.push(
       `  ⚠  ${stats.elapsedDays} days of history · ${gb(disk.bytesOnDisk)} on disk` +

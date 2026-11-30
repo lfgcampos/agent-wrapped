@@ -59,7 +59,7 @@ test('unsupported limit events omit the battle scars panel', async () => {
 test('a source with no pruning advice still reports its disk figure', async () => {
   const r = await analyseFake();
   assert.equal(r.pruning, null);
-  assert.ok(r.disk.bytesOnDisk > 0);
+  assert.ok(r.disk && r.disk.bytesOnDisk > 0);
 });
 
 test('two sources render as two cards, in registry order', async () => {

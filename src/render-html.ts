@@ -87,7 +87,7 @@ function card(result: SourceResult): string {
       ? `<div class="stat"><b>${pct(stats.topRepoShare)}</b><span>of your writing went to your busier repo, of 2</span></div>`
       : '';
 
-  const warning = pruning?.atRisk
+  const warning = pruning?.atRisk && disk
     ? `<p class="warn">&#9888; ${stats.elapsedDays} days of history &middot; ${(disk.bytesOnDisk / 1e6).toFixed(0)} MB on disk (${(disk.bytesPerDay / 1e6).toFixed(0)} MB/day). Claude Code deletes transcripts after ~30 days by default. A full year would cost about ${(pruning.yearBytes / 1e9).toFixed(1)} GB &mdash; set <code>"cleanupPeriodDays": ${pruning.suggestedDays}</code> in <code>~/.claude/settings.json</code> for roughly ${(pruning.suggestedBytes / 1e9).toFixed(1)} GB.</p>`
     : '';
 
