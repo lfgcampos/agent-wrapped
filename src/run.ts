@@ -14,14 +14,15 @@ import { renderHtml } from './render-html.js';
 type Failure = Extract<SourceOutcome, { ok: false }>;
 
 const HELP = `agent-wrapped — a local-first wrapped card for the coding agents on your
-machine. Claude Code is the only one implemented today.
+machine. Claude Code and Codex are read today; Codex numbers are not yet checked
+against a real session file.
 
 Usage
   agent-wrapped [options]
 
 Options
   --since <window>   Limit to a window: 30d, 12w, 6m, or a date like 2026-08-01.
-                     Faster than a full run — older transcripts are never opened.
+                     Faster than a full run — files older than the window are skipped.
   --source <id>      Read only one agent. Available: ${SOURCES.map((s) => s.id).join(', ')}.
                      By default every agent found on this machine is read.
   --html             Write a self-contained page to ~/.agent-wrapped/card.html.

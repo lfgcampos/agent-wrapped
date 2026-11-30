@@ -4,7 +4,7 @@
 > "wrapped" card of how you actually work — read:write token ratio, cache share,
 > subagent share, model mix, tool mix, streaks, hourly rhythm and longest unbroken
 > working stretch. Every agent found on your machine is read automatically;
-> Claude Code is the only one implemented today. It makes no network calls, has
+> Claude Code and Codex are read today. It makes no network calls, has
 > zero runtime dependencies, and never prints your repository names.
 
 Run it with `npx @lfgcampos/agent-wrapped` on Node 22 or newer. Nothing is uploaded, there is

@@ -22,7 +22,7 @@ test('--help names the agents it can read, not Claude Code alone', async () => {
   // Whitespace-normalised, since the summary wraps across two lines.
   const out = (await run(['--help'], '/nonexistent')).replace(/\s+/g, ' ');
   assert.match(out, /coding agents on your machine/);
-  assert.match(out, /Claude Code is the only one implemented today/);
+  assert.match(out, /Claude Code and Codex are read today/);
 });
 
 test('--help states the privacy position, since that is the pitch', async () => {

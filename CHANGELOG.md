@@ -6,6 +6,29 @@ Each released version needs a section here — the release workflow reads it as 
 
 ## [Unreleased]
 
+## [0.5.0]
+
+### Added
+
+- **Codex is the second agent agent-wrapped reads.** Sessions are read from `~/.codex/sessions` and get their own card beside the Claude Code one; `--source codex` selects it alone. **The reader was built from the format Codex writes, not from a captured session, so treat the Codex numbers as unverified until it has been checked against a real file** ([#3](https://github.com/lfgcampos/agent-wrapped/issues/3) stays open for that). Tokens written count `output_tokens` only, cached input is read as part of input, and a `.jsonl.zst` rollout is read when this Node has zstd. Codex declares `skills` and `limitEvents` as unsupported, so the card omits those sections rather than printing `0%`. Repository names stay out of the card and out of `--json`.
+
+### Changed
+
+- **Breaking, small: with two sources, a home with neither agent prints "not installed" for both Claude Code and Codex**, instead of one "No Claude Code transcripts found" line.
+- **`--json` gains a `codex` key under `sources`**, and a default run writes a second snapshot, `YYYY-MM-DD.codex.json`, next to the Claude Code one.
+- **`--since Nm` counts calendar months, not 30-day blocks.** `--since 12m` now starts on the same date one year back; before, it reached back 360 days. For a window of 6 months or more the cutoff moves 1 to 5 days earlier, so figures for an `Nm` window can grow a little.
+- **The "only Claude Code" wording is gone** from `--help`, the package description, `docs/llms.txt` and the website FAQ, and `--help` no longer says older transcripts are "never opened" under `--since` (Codex opens each file's first line).
+
+### Fixed
+
+- **Subagent transcripts count as part of their parent session.** The session count and the longest-session figure counted each file under `<session>/subagents/` as a session of its own. On one real `~/.claude` the card said 3,725 sessions and now says 2,197. Transcripts nested deeper, under `subagents/workflows/wf_<id>/`, are handled too.
+- **Repeated transcript lines count once.** Session calls are counted once per message id, and tool calls and human turns once per block or line id, so a resumed or duplicated transcript no longer inflates "agent turns per message". A usage-limit wall that retries with a kind differing only in case is counted once.
+- **`--since` rejects more bad values.** It rejects a zero-length window, an impossible date such as `2026-02-31`, and a window too large for a date (which used to crash in the pipeline). The file pre-filter uses the same local-day cutoff as the record filter, the year is padded so a cutoff before year 1000 still filters, and the parser's raw-text pre-filter accepts JSON with spaces after colons.
+- **Flags that need a value say so.** `--since` and `--source` with no value report the missing value instead of swallowing the next flag.
+- **The session median averages the two middle sessions** when the count is even, and ties between models or skills break by name.
+- **Repositories whose names contain `-worktree-` stay their own project**, and the `open` hint quotes the card path when it contains a space.
+- **`--help` says a run with `--since` saves no snapshot.**
+
 ## [0.4.0]
 
 ### Fixed
