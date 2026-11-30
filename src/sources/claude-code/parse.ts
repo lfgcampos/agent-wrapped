@@ -35,6 +35,7 @@ function firstSighting(ids: Set<string>, id: unknown): boolean {
   return true;
 }
 
+const USER_TYPE_RE = /"type"\s*:\s*"user"/;
 const LIMIT_RE = /hit your (\w+) limit.*?resets ([\d:apm.]+)/i;
 
 /**
@@ -63,7 +64,7 @@ async function parseFile(
   for await (const line of lines) {
     // Signals live on user lines too, so the cheap pre-filter has to let those through.
     const mayHaveUsage = line.includes('"usage"');
-    const mayHaveSignal = line.includes('"tool_use"') || line.includes('"type":"user"') || line.includes('isApiErrorMessage');
+    const mayHaveSignal = line.includes('"tool_use"') || USER_TYPE_RE.test(line) || line.includes('isApiErrorMessage');
     if (!mayHaveUsage && !mayHaveSignal) continue;
     let parsed: any;
     try {

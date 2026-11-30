@@ -79,6 +79,12 @@ test('counts human turns but not tool results fed back as user lines', async () 
   assert.equal(signals.userMessages, 1, 'only the typed message counts');
 });
 
+test('counts a human turn written with spaces after the colons', async () => {
+  const spaced = '{"type": "user", "message": {"content": "hi"}}\n';
+  const { signals } = await parseAll(await file(spaced));
+  assert.equal(signals.userMessages, 1, 'the pre-filter must not skip spaced JSON');
+});
+
 test('counts a human turn once when its uuid repeats', async () => {
   const line = humanLine('hi', 'u-1');
   const { signals } = await parseAll(await twoFiles(line + line, line));
