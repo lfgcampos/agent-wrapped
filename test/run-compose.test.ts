@@ -248,7 +248,12 @@ test('--json on a run() with nothing installed anywhere still returns parseable 
   const empty = await mkdtemp(join(tmpdir(), 'aw-'));
   const out = await run(['--json'], empty);
   const parsed = JSON.parse(out);
-  assert.deepEqual(parsed, { sources: { 'claude-code': { label: 'Claude Code', reason: 'not-installed' } } });
+  assert.deepEqual(parsed, {
+    sources: {
+      'claude-code': { label: 'Claude Code', reason: 'not-installed' },
+      codex: { label: 'Codex', reason: 'not-installed' },
+    },
+  });
 });
 
 test('--json on a --since window with no activity still returns parseable JSON, cutoff included', async () => {

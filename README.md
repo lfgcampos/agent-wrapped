@@ -47,7 +47,7 @@ Add `--html` for a self-contained page at `~/.agent-wrapped/card.html`. It has a
 - **Zero runtime dependencies.** No third-party code to audit but this.
 - **It is about a thousand lines.** Read `src/` and confirm both claims yourself.
 
-It reads only the local history directories of the agents you have installed, always read-only. For Claude Code that is `~/.claude/projects` (your transcripts) and `~/.claude/settings.json` (to check your retention setting).
+It reads only the local history directories of the agents you have installed, always read-only. For Claude Code that is `~/.claude/projects` (your transcripts) and `~/.claude/settings.json` (to check your retention setting). For Codex that is `~/.codex/sessions`.
 
 **Your repository names are never rendered**, never logged, and never written to `--json`. They are used as grouping keys and discarded before anything is displayed, so a screenshot is safe to post.
 
@@ -56,7 +56,7 @@ It reads only the local history directories of the agents you have installed, al
 ```sh
 npx @lfgcampos/agent-wrapped                 # terminal card, all available history
 npx @lfgcampos/agent-wrapped --since 30d     # window: 30d, 12w, 6m, or 2026-08-01
-npx @lfgcampos/agent-wrapped --source <id>   # read only one agent, e.g. claude-code
+npx @lfgcampos/agent-wrapped --source <id>   # read only one agent: claude-code or codex
 npx @lfgcampos/agent-wrapped --html          # writes ~/.agent-wrapped/card.html
 npx @lfgcampos/agent-wrapped --json          # raw stats, for your own charts
 npx @lfgcampos/agent-wrapped --no-save       # skip writing a snapshot
@@ -116,6 +116,8 @@ Every percentage states its denominator, because the same figure can be honest t
 | **day coverage** | active days over the span from your first to your last active day, inclusive — the "33 of 41" in the header |
 | **longest stretch** | the longest run of calls with no pause over 30 minutes in it. Deliberately *not* the span of a session: Claude Code resumes sessions, so one session id can cover days of wall clock with a weekend in the middle |
 | **omitted sections** | a source that cannot know a figure omits it rather than printing zero — an absent panel means "not knowable here", never "none" |
+
+**Codex.** Codex reports cached input as part of input, and this is unverified. The read:write ratio is `input_tokens` over `output_tokens`. Cache share is `cached_input_tokens` over `input_tokens`. The card does not add reasoning tokens, and it is not known whether `output_tokens` already holds them. One call is one `token_count` event whose running total changed, or that has no running total and carries a `last_token_usage`. The line shapes come from agent-tower's reader and not from a captured Codex file. The Codex numbers are therefore unverified.
 
 Skill, repo and model shares are weighted by **tokens written**, not total tokens. Totals are dominated by cache reads, which would flatten everything to roughly the same value.
 

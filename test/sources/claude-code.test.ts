@@ -36,8 +36,24 @@ test('the source names its own not-installed wording, since root() cannot once a
 test('discovery and parsing round-trip the fixture tree', async () => {
   const root = claudeCode.root(fixtureHome)!;
   const files = await claudeCode.discover(root);
-  assert.equal(files.length, 3);
+  assert.equal(files.length, 5);
   const { records, signals } = await claudeCode.parse(files);
-  assert.equal(records.length, 5);
+  assert.equal(records.length, 6);
   assert.equal(signals.userMessages, 2);
+});
+
+// Claude Code writes subagent transcripts in two layouts: subagents/agent-*.jsonl
+// and subagents/workflows/wf_<id>/{agent-*,journal}.jsonl. A rule keyed on the
+// subagent path must hold for both, so the fixture carries both.
+test('the nested workflow layout counts as subagent work, and its journal adds no record', async () => {
+  const files = await claudeCode.discover(claudeCode.root(fixtureHome)!);
+  const sub = files.filter((f) => f.fromSubagentDir);
+  assert.deepEqual(
+    sub.map((f) => f.path.split(/[\\/]subagents[\\/]/)[1]!.replaceAll('\\', '/')).sort(),
+    ['agent-1.jsonl', 'workflows/wf_abc123/agent-w1.jsonl', 'workflows/wf_abc123/journal.jsonl'],
+  );
+  const journal = sub.find((f) => f.path.endsWith('journal.jsonl'))!;
+  assert.equal((await claudeCode.parse([journal])).records.length, 0);
+  const { records } = await claudeCode.parse(files);
+  assert.equal(records.filter((r) => r.isSubagent).length, 2);
 });
