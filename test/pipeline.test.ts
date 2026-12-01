@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { analyseSource } from '../src/pipeline.js';
 import { claudeCode } from '../src/sources/claude-code/index.js';
 import { localDay } from '../src/stats.js';
+import { renderTerminal } from '../src/render-terminal.js';
 import type { Source } from '../src/sources/types.js';
 import type { TranscriptFile } from '../src/types.js';
 
@@ -86,6 +87,25 @@ test('a window with no activity in it reports the cutoff, not "not found"', asyn
   assert.equal(outcome.reason, 'empty-window');
   if (outcome.reason !== 'empty-window') throw new Error('unreachable');
   assert.equal(outcome.cutoff, localDay(since.toISOString()));
+});
+
+test('--since gives no retention advice, because its day and disk figures come from the window', async () => {
+  // The long fixture spans 2026-07-05 to 2026-07-31 and its settings.json has no
+  // cleanupPeriodDays, so a full run is at risk. The same span inside a window
+  // must still give no advice, and its card must carry no retention warning.
+  const longHome = join(repo, 'test', 'fixtures', 'claude-code-long');
+  const now = new Date('2026-08-01T12:00:00.000');
+  const full = await analyseSource(claudeCode, longHome, { since: null, save: false, now });
+  if (!full.ok) throw new Error('expected a successful outcome');
+  assert.ok(full.result.stats.elapsedDays >= 25, 'the fixture spans enough days to be at risk');
+  assert.equal(full.result.pruning?.atRisk, true, 'a full run warns about retention');
+
+  const since = new Date('2026-07-01T00:00:00.000');
+  const windowed = await analyseSource(claudeCode, longHome, { since, save: false, now });
+  if (!windowed.ok) throw new Error('expected a successful outcome');
+  assert.equal(windowed.result.stats.calls, full.result.stats.calls, 'the window keeps every record');
+  assert.equal(windowed.result.pruning, null);
+  assert.doesNotMatch(renderTerminal(windowed.result), /days of history|cleanupPeriodDays/);
 });
 
 test('--since opens a file last written earlier on the cutoff day, and skips one written before that day', async () => {
