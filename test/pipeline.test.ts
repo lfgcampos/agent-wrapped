@@ -160,6 +160,34 @@ test('--since on the first day a Date can hold keeps every file', async () => {
   }
 });
 
+/** The fixture's records, with one usage-limit event on each side of 2020-01-01. */
+const limitSource: Source = {
+  ...claudeCode,
+  async parse(files: TranscriptFile[]) {
+    const parsed = await claudeCode.parse(files);
+    parsed.signals.limitEvents = [
+      { day: '2019-12-31', kind: 'session', resets: '5pm' },
+      { day: '2020-01-01', kind: 'session', resets: '5pm' },
+    ];
+    return parsed;
+  },
+};
+
+test('--since drops usage-limit events from before the cutoff day', async () => {
+  // A transcript last written inside the window still holds older lines, so
+  // its limit events need the same cutoff day as its usage records.
+  const since = new Date('2020-01-01T12:00:00.000');
+  const outcome = await analyseSource(limitSource, fixtureHome, { since, save: false, now: NOW });
+  if (!outcome.ok) throw new Error(`expected a successful outcome, got reason: ${outcome.reason}`);
+  assert.deepEqual(outcome.result.signals.limitEvents.map((e) => e.day), ['2020-01-01']);
+});
+
+test('without --since every usage-limit event is kept', async () => {
+  const outcome = await analyseSource(limitSource, fixtureHome, { since: null, save: false, now: NOW });
+  if (!outcome.ok) throw new Error(`expected a successful outcome, got reason: ${outcome.reason}`);
+  assert.deepEqual(outcome.result.signals.limitEvents.map((e) => e.day), ['2019-12-31', '2020-01-01']);
+});
+
 test('files that hold no usable records report no-records with the file count', async () => {
   const home = await noRecordsFixture();
   const outcome = await analyseSource(claudeCode, home, { since: null, save: false, now: NOW });
