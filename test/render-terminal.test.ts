@@ -134,6 +134,14 @@ test('reports the longest unbroken stretch as a duration', () => {
   assert.match(renderTerminal(result()), /4h 12m at a stretch/);
 });
 
+test('with no current streak the streak line says longest exactly once', () => {
+  const out = renderTerminal(result({ rhythm: { ...rhythm, currentStreak: 0, longestStreak: 5 } }));
+  const line = out.split('\n').find((l) => l.includes('no streak right now'));
+  assert.ok(line);
+  assert.match(line, /no streak right now · longest was 5 · /);
+  assert.equal(line.match(/longest/g)?.length, 1);
+});
+
 test('says nothing about a stretch when there was never more than one call', () => {
   const out = renderTerminal(result({ rhythm: { ...rhythm, longestStretchMs: 0 } }));
   assert.doesNotMatch(out, /at a stretch/);

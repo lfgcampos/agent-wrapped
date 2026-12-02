@@ -66,10 +66,10 @@ export function renderTerminal(result: SourceResult): string {
   lines.push('');
   const streak =
     rhythm.currentStreak > 0
-      ? `${rhythm.currentStreak}-day streak`
+      ? `${rhythm.currentStreak}-day streak · longest ${rhythm.longestStreak}`
       : `no streak right now · longest was ${rhythm.longestStreak}`;
   const stretch = rhythm.longestStretchMs > 0 ? ` · ${duration(rhythm.longestStretchMs)} at a stretch` : '';
-  lines.push(`  ${streak} · longest ${rhythm.longestStreak}${stretch} · you work most at ${hour12(rhythm.peakHour)}`);
+  lines.push(`  ${streak}${stretch} · you work most at ${hour12(rhythm.peakHour)}`);
   lines.push(`  ${sparkline(rhythm.hours)}   ${pct(rhythm.weekendShare)} of your writing is weekend work`);
   lines.push('  00                      23');
 
