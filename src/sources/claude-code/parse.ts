@@ -168,7 +168,22 @@ export async function parseAll(
   const userUuids = new Set<string>();
   const out: UsageRecord[] = [];
   const signals: Signals = { toolCounts: {}, userMessages: 0, limitEvents: [], overloads: 0, sessionCalls: {} };
-  for (const file of files) await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids);
+  let firstError: unknown;
+  let failures = 0;
+  for (const file of files) {
+    try {
+      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids);
+    } catch (error) {
+      // A file can vanish or become unreadable between discovery and here (retention
+      // pruning, EACCES). One such file must not remove the card. A file that fails
+      // mid-stream keeps the records read before the failure.
+      if (failures++ === 0) firstError = error;
+    }
+  }
+  // A failure with no record read from any file is a failed source, not an empty one:
+  // resolving empty would report it as a brand-new install. When records exist, the
+  // card renders from them. An empty file list has no failure and resolves empty.
+  if (failures > 0 && out.length === 0) throw firstError;
   signals.limitEvents.sort((a, b) => a.day.localeCompare(b.day));
   return { records: out, signals };
 }
