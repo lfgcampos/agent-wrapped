@@ -110,6 +110,25 @@ test('rule 1: a zlib without zstd skips a .zst beside a .jsonl and never throws'
   assert.deepEqual(lines, []);
 });
 
+test('parseAllWith rejects when every file of a non-empty list fails to open', async () => {
+  const h = await home({});
+  const gone = [file(sessionPath(h, 'gone-a.jsonl')), file(sessionPath(h, 'gone-b.jsonl'))];
+  await assert.rejects(parseAllWith(gone, zlib), { code: 'ENOENT' });
+});
+
+test('parseAllWith resolves when at least one file is read and the others fail to open', async () => {
+  const t = tok(10, 0, 5);
+  const h = await home({ 'a.jsonl': rollout('a', usage(T4, t, t)) });
+  const files = [file(sessionPath(h, 'gone.jsonl')), file(sessionPath(h, 'a.jsonl'))];
+  const { records } = await parseAllWith(files, zlib);
+  assert.equal(records.length, 1);
+});
+
+test('parseAllWith resolves with no records for an empty list', async () => {
+  const { records } = await parseAllWith([], zlib);
+  assert.deepEqual(records, []);
+});
+
 test('rule 1: no file of the codex source imports a named zstd function from node:zlib', async () => {
   const dir = join(repo, 'src', 'sources', 'codex');
   const names = await readdir(dir);
