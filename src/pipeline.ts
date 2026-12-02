@@ -93,6 +93,10 @@ export async function analyseSource(
       const cutoff = localDay(opts.since.toISOString());
       records = records.filter((r) => localDay(r.ts) >= cutoff);
       if (records.length === 0) return { ok: false, reason: 'empty-window', cutoff };
+      // A file written inside the window still holds its older lines, so its
+      // limit events need the same cutoff day. Tool counts and turns carry no
+      // day, so they still cover every line of each file that was read.
+      signals = { ...signals, limitEvents: signals.limitEvents.filter((e) => e.day >= cutoff) };
     } else if (records.length === 0) {
       return { ok: false, reason: 'no-records', files: files.length };
     }
