@@ -9,6 +9,7 @@ Each released version needs a section here — the release workflow reads it as 
 ### Fixed
 
 - **A `--since` run gives no retention advice.** Its day count covered only the window. Its disk rate divided whole transcript files by the window's days. So the "days of history" warning, the suggested `cleanupPeriodDays` and the cost of a year were wrong. The card of a `--since` run has no retention warning. Its `--json` has `pruning` set to null. A full run still gives the advice.
+- **Tied models, skills and tools rank the same on every machine.** A tie used to break by the runtime's locale. Names that differ in case or accent, such as `Review` and `review`, could then change order between two people with identical usage. Ties now break by character code. That order puts the capital letters A to Z before the small letters, and puts accented letters after `z`.
 
 ## [0.5.0]
 

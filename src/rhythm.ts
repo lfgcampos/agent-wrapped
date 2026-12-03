@@ -1,5 +1,5 @@
 import type { Rhythm, ToolShare, UsageRecord } from './types.js';
-import { localDay } from './stats.js';
+import { byCodeUnit, localDay } from './stats.js';
 
 const DAY_MS = 86_400_000;
 /** A pause longer than this means you stopped, not that you paused. */
@@ -88,7 +88,7 @@ export function toolShares(counts: Record<string, number>): ToolShare[] {
     // Ties break by name, not by insertion order. Insertion order comes from
     // discover()'s readdir walk, so two people with identical usage could
     // otherwise see a different fourth tool depending on their filesystem.
-    .sort((a, b) => b.calls - a.calls || a.tool.localeCompare(b.tool));
+    .sort((a, b) => b.calls - a.calls || byCodeUnit(a.tool, b.tool));
 }
 
 export function sessionStats(sessionCalls: Record<string, number>): {

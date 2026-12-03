@@ -137,6 +137,15 @@ test('tools with equal call counts are ordered by name, not by insertion order',
   assert.deepEqual(order, ['Edit', 'Read', 'Write']);
 });
 
+test('tied tool names that differ only in case or accent sort by code unit, not by locale', () => {
+  // Code units put 'B' (U+0042) before 'b' (U+0062) and 'f' (U+0066) before
+  // 'é' (U+00E9). localeCompare puts 'é' before 'f' in en, de, sv, da and tr,
+  // so that pair fails under any of them. The case pair alone would pass under
+  // da, which puts 'B' first.
+  assert.deepEqual(toolShares({ b: 1, B: 1 }).map((s) => s.tool), ['B', 'b']);
+  assert.deepEqual(toolShares({ é: 1, f: 1 }).map((s) => s.tool), ['f', 'é']);
+});
+
 test('a tie-break never outranks a real difference in call count', () => {
   const order = toolShares({ Zed: 9, Alpha: 1 }).map((s) => s.tool);
   assert.deepEqual(order, ['Zed', 'Alpha']);

@@ -16,6 +16,16 @@ export function localDay(ts: string): string {
 }
 
 /**
+ * Tie-break for every ranked list: compares UTF-16 code units, so two people
+ * with identical usage see the same order. localeCompare would not do that:
+ * its order follows the runtime's default locale and ICU build, which move
+ * case and accented letters such as 'å'.
+ */
+export function byCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
  * Model id as a person would say it: "claude-sonnet-4-5-20250929" -> "Sonnet 4.5".
  *
  * Two naming eras are in play and they order the parts oppositely
@@ -85,14 +95,14 @@ export function computeStats(records: UsageRecord[]): Stats {
   const byModel = sumBy(records, (r) => displayModel(r.model), (r) => r.output);
   const models: ModelShare[] = [...byModel.entries()]
     .map(([model, w]) => ({ model, written: w, share: ratio(w, written) }))
-    .sort((a, b) => b.written - a.written || a.model.localeCompare(b.model));
+    .sort((a, b) => b.written - a.written || byCodeUnit(a.model, b.model));
 
   const skilled = records.filter((r) => r.skill !== null);
   const skillWritten = skilled.reduce((n, r) => n + r.output, 0);
   const bySkill = sumBy(skilled, (r) => r.skill as string, (r) => r.output);
   const ranked: SkillShare[] = [...bySkill.entries()]
     .map(([skill, w]) => ({ skill, written: w, share: ratio(w, skillWritten) }))
-    .sort((a, b) => b.written - a.written || a.skill.localeCompare(b.skill));
+    .sort((a, b) => b.written - a.written || byCodeUnit(a.skill, b.skill));
   const topSkills = ranked.slice(0, 4);
 
   return {
