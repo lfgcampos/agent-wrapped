@@ -147,6 +147,36 @@ test('counts a message id once when two lines share it', async () => {
   assert.equal(signals.sessionCalls['sess-abc'], 1);
 });
 
+// Names an Object.prototype member already holds. On a plain object `constructor`
+// and `toString` start from a function, and an assignment to `__proto__` is lost.
+const PROTOTYPE_NAMES = ['__proto__', 'constructor', 'toString', 'hasOwnProperty'];
+
+test('counts tool names that match Object.prototype members like any other name', async () => {
+  const { signals } = await parseAll(await file(withTools('m1', [...PROTOTYPE_NAMES, ...PROTOTYPE_NAMES, 'Bash'])));
+  for (const name of PROTOTYPE_NAMES) {
+    assert.ok(Object.hasOwn(signals.toolCounts, name), `${name} is an own key`);
+    assert.equal(signals.toolCounts[name], 2, name);
+  }
+  assert.equal(signals.toolCounts['Bash'], 1);
+  assert.equal(Object.getPrototypeOf(signals.toolCounts), Object.prototype);
+});
+
+test('counts session ids that match Object.prototype members like any other id', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'aw-'));
+  const files: TranscriptFile[] = [];
+  for (const id of PROTOTYPE_NAMES) {
+    const path = join(dir, `${id}.jsonl`);
+    await writeFile(path, withTools(`${id}-1`, []) + withTools(`${id}-2`, []) + withTools(`${id}-3`, []));
+    files.push({ path, size: 100, mtime: Date.now(), project: 'a', fromSubagentDir: false });
+  }
+  const { signals } = await parseAll(files);
+  for (const id of PROTOTYPE_NAMES) {
+    assert.ok(Object.hasOwn(signals.sessionCalls, id), `${id} is an own key`);
+    assert.equal(signals.sessionCalls[id], 3, id);
+  }
+  assert.equal(Object.keys(signals.sessionCalls).length, PROTOTYPE_NAMES.length);
+});
+
 test('a subagent transcript counts toward its parent session, not a session of its own', async () => {
   const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
   const root = claudeCode.root(join(repo, 'test', 'fixtures', 'claude-code'))!;
