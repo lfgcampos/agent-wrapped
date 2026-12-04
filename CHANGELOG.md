@@ -10,6 +10,7 @@ Each released version needs a section here — the release workflow reads it as 
 
 - **A `--since` run gives no retention advice.** Its day count covered only the window. Its disk rate divided whole transcript files by the window's days. So the "days of history" warning, the suggested `cleanupPeriodDays` and the cost of a year were wrong. The card of a `--since` run has no retention warning. Its `--json` has `pruning` set to null. A full run still gives the advice.
 - **Tied models, skills and tools rank the same on every machine.** A tie used to break by the runtime's locale. Names that differ in case or accent, such as `Review` and `review`, could then change order between two people with identical usage. Ties now break by character code. That order puts the capital letters A to Z before the small letters, and puts accented letters after `z`.
+- **Claude Code tool names and session ids that match an `Object.prototype` member are now counted.** A tool or session id named `constructor` or `toString` used to get a count that was a string, not a number. A tool or session id named `__proto__` was not counted. Each name now counts like any other.
 
 ## [0.5.0]
 
