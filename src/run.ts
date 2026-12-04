@@ -249,10 +249,8 @@ export function renderJson(sources: ReadonlyArray<Source>, outcomes: SourceOutco
 }
 
 /**
- * The message returned for --html, with any source failures appended exactly
- * as the terminal branch does — the written page itself does not change here
- * (that is Task 7's job), but the text around it must not go quiet about a
- * source that failed alongside the one that got written.
+ * The message returned for --html: the "Wrote …" lines, followed by any source
+ * failures, appended exactly as the terminal branch appends them.
  */
 export function htmlWrittenMessage(out: string, sources: ReadonlyArray<Source>, outcomes: SourceOutcome[]): string {
   const wrote = `Wrote ${out}\nOpen it with:  ${openHint(out)}`;
