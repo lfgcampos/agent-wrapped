@@ -138,6 +138,18 @@ test('a trailing --since with nothing after it reports a missing value', async (
   assert.match(out, /--since needs a value/);
 });
 
+test('an empty inline --since= reports a missing value', async () => {
+  const out = await run(['--since='], await home());
+  assert.match(out, /--since needs a value, for example --since 30d\./);
+  assert.doesNotMatch(out, /Could not understand/);
+});
+
+test('an empty inline --source= reports a missing value', async () => {
+  const out = await run(['--source='], await home());
+  assert.match(out, /--source needs a value, for example --source claude-code\./);
+  assert.doesNotMatch(out, /Unknown --source/);
+});
+
 test('--since works in both the spaced and the inline form', async () => {
   const spaced = await run(['--since', '30d', '--no-save'], await home());
   const inline = await run(['--since=30d', '--no-save'], await home());

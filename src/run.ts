@@ -64,9 +64,13 @@ function flagValue(argv: string[], name: string): string | undefined {
   return inline ? inline.slice(name.length + 1) : undefined;
 }
 
-/** A bare `name` with no usable value after it: the next token is absent or is another flag. */
+/**
+ * `name` given with no usable value: a bare `name` whose next token is absent or
+ * is another flag, or an inline `name=` with nothing after the `=`.
+ */
 function missingValue(argv: string[], name: string): boolean {
-  return argv.includes(name) && flagValue(argv, name) === undefined;
+  const value = flagValue(argv, name);
+  return value === '' || (argv.includes(name) && value === undefined);
 }
 
 /**
