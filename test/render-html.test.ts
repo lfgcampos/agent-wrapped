@@ -142,9 +142,9 @@ test('the header says how many of the elapsed days were worked', () => {
 });
 
 test('two sources produce two sections on one page, not just the first', () => {
-  // This is the exact bug Task 7 was assigned to fix — --html wrote only
-  // cards[0] and silently dropped every card after it. Nothing before this
-  // test exercised renderHtml with more than one element.
+  // Pins a past bug: --html wrote only cards[0] and silently dropped every
+  // card after it. Nothing before this test exercised renderHtml with more
+  // than one element.
   const second: SourceResult = { ...result(), id: 'second', label: 'Second Agent' };
   const html = renderHtml([result(), second]);
   assert.match(html, /CLAUDE CODE/);
