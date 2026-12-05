@@ -4,8 +4,8 @@
  * Accepts a relative window (`30d`, `12w`, `6m`) or an ISO date (`2026-08-01`).
  * The `m` unit counts calendar months, clamped to the last day of a shorter month.
  * Returns null when the value is not understood (a zero-length window, a window
- * too large for a Date or an impossible calendar date counts), so the caller can
- * complain rather than silently analysing everything.
+ * too large for a Date, an impossible calendar date or a date later than `now`
+ * counts), so the caller can complain rather than silently analysing everything.
  */
 export function parseSince(value: string, now: Date = new Date()): Date | null {
   const relative = value.trim().match(/^(\d+)\s*([dwm])$/i);
@@ -25,7 +25,9 @@ export function parseSince(value: string, now: Date = new Date()): Date | null {
     const d = new Date(year, month - 1, day);
     // Engines roll an impossible date (2026-02-31) forward, so check it came back unchanged.
     const unchanged = d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
-    return unchanged ? d : null;
+    // A date after today is most likely a typo, and would only print "No activity since …".
+    // Today's date is local midnight, which is never later than now, so it stays valid.
+    return unchanged && d.getTime() <= now.getTime() ? d : null;
   }
   return null;
 }

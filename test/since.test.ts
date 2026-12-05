@@ -79,6 +79,16 @@ test('rejects an impossible calendar date', () => {
 });
 
 test('accepts the last day of a leap-year February', () => {
-  assert.equal(parseSince('2028-02-29', now)!.getDate(), 29);
+  assert.equal(parseSince('2028-02-29', new Date(2028, 2, 1))!.getDate(), 29);
   assert.equal(parseSince('2026-02-29', now), null);
+});
+
+test('rejects a date later than now', () => {
+  assert.equal(parseSince('2030-01-01', new Date(2026, 11, 3)), null);
+  assert.equal(parseSince('2026-12-04', new Date(2026, 11, 3, 23, 59)), null);
+});
+
+test("accepts today's date, from its first moment", () => {
+  assert.deepEqual(localDate(parseSince('2026-12-03', new Date(2026, 11, 3))!), [2026, 12, 3]);
+  assert.deepEqual(localDate(parseSince('2026-12-03', new Date(2026, 11, 3, 23, 59))!), [2026, 12, 3]);
 });
