@@ -227,6 +227,14 @@ test('a 3 GB history reads "3.0 GB on disk" on both cards', () => {
   assert.match(terminalWarning(r), /3\.0 GB on disk/);
 });
 
+test('a history just under 1 GB reads "1.0 GB on disk" on both cards, never "1000 MB"', () => {
+  const r = result({ disk: { bytesOnDisk: 999.6e6, bytesPerDay: 2.6e7 } });
+  for (const warning of [htmlWarning(r), terminalWarning(r)]) {
+    assert.match(warning, /1\.0 GB on disk/);
+    assert.doesNotMatch(warning, /1000 MB/);
+  }
+});
+
 test('a 50 MB year reads "50 MB" on both cards, never "0.1 GB"', () => {
   const r = result({ pruning: { ...pruning, yearBytes: 5e7 } });
   for (const warning of [htmlWarning(r), terminalWarning(r)]) {
