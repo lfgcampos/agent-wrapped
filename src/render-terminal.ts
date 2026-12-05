@@ -28,6 +28,22 @@ export function gb(bytes: number): string {
   return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
 }
 
+/**
+ * Why transcripts are being deleted, without a final period; both cards use it.
+ * A configured cleanupPeriodDays is named, because the default no longer applies.
+ * `settingsFile` lets the HTML card wrap the path in <code>.
+ */
+export function retentionCause(
+  cleanupPeriodDays: number | null,
+  settingsFile = '~/.claude/settings.json',
+): string {
+  if (cleanupPeriodDays === null) return 'Claude Code deletes transcripts after ~30 days by default';
+  // "after 0 days" or "after -5 days" would be nonsense; name the setting as written.
+  if (cleanupPeriodDays <= 0) return `Your ${settingsFile} sets cleanupPeriodDays to ${cleanupPeriodDays}`;
+  const unit = cleanupPeriodDays === 1 ? 'day' : 'days';
+  return `Your ${settingsFile} deletes transcripts after ${cleanupPeriodDays} ${unit}`;
+}
+
 function shortSkill(skill: string): string {
   return skill.includes(':') ? skill.slice(skill.indexOf(':') + 1) : skill;
 }
@@ -181,7 +197,7 @@ export function renderTerminal(result: SourceResult): string {
       `  ⚠  ${stats.elapsedDays} days of history · ${gb(disk.bytesOnDisk)} on disk` +
         ` (${gb(disk.bytesPerDay)}/day)`,
     );
-    lines.push('     Claude Code deletes transcripts after ~30 days by default,');
+    lines.push(`     ${retentionCause(pruning.cleanupPeriodDays)},`);
     lines.push('     so you are losing this data right now.');
     lines.push('');
     lines.push(
