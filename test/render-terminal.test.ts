@@ -65,6 +65,16 @@ test('shows the retention warning with a size-aware horizon, not a hardcoded yea
   assert.match(out, /26 MB\/day/, 'shows the measured growth rate');
 });
 
+test('names the configured cleanupPeriodDays instead of the default', () => {
+  const out = renderTerminal(result({ pruning: { ...risky, cleanupPeriodDays: 14 } }));
+  assert.match(out, /settings\.json deletes transcripts after 14 days/);
+  assert.doesNotMatch(out, /by default/);
+});
+
+test('says "by default" when cleanupPeriodDays is not set', () => {
+  assert.match(renderTerminal(result({ pruning: risky })), /~30 days by default/);
+});
+
 test('omits the retention warning when retention is configured', () => {
   assert.doesNotMatch(renderTerminal(result()), /cleanupPeriodDays/);
 });

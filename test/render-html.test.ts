@@ -183,6 +183,30 @@ test('shows the retention warning with a size-aware horizon, not a hardcoded yea
   assert.match(html, /26 MB\/day/, 'shows the measured growth rate');
 });
 
+test('names the configured cleanupPeriodDays instead of the default', () => {
+  const warning = htmlWarning(result({ pruning: { ...pruning, cleanupPeriodDays: 14 } }));
+  assert.match(warning, /settings\.json<\/code> deletes transcripts after 14 days/);
+  assert.doesNotMatch(warning, /by default/);
+});
+
+test('says "by default" when cleanupPeriodDays is not set', () => {
+  assert.match(htmlWarning(result()), /~30 days by default/);
+});
+
+test('says "1 day", not "1 days", for a one-day retention', () => {
+  const r = result({ pruning: { ...pruning, cleanupPeriodDays: 1 } });
+  assert.match(htmlWarning(r), /after 1 day\./);
+  assert.match(terminalWarning(r), /after 1 day,/);
+});
+
+test('names a cleanupPeriodDays of 0 as set, never "after 0 days"', () => {
+  const r = result({ pruning: { ...pruning, cleanupPeriodDays: 0 } });
+  for (const warning of [htmlWarning(r), terminalWarning(r)]) {
+    assert.match(warning, /sets cleanupPeriodDays to 0/);
+    assert.doesNotMatch(warning, /after 0 days/);
+  }
+});
+
 /** Every byte figure ("3.0 GB", "26 MB") in a card's retention warning, in order. */
 function byteFigures(text: string): string[] {
   return text.match(/\d+(?:\.\d+)? [MG]B/g) ?? [];
