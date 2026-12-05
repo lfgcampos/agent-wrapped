@@ -23,9 +23,13 @@ function arrow(now: number, before: number, format: (n: number) => string): stri
   return `${format(now)}  ${now > before ? '↑' : '↓'} from ${format(before)}`;
 }
 
-/** A byte count as "3.0 GB" from 1 GB up and as "26 MB" below it; both cards use it. */
+/**
+ * A byte count as "3.0 GB" when it rounds to at least 1000 MB, and as "26 MB" below that;
+ * both cards use it. Choosing on the rounded figure makes 999.6 MB read "1.0 GB", not "1000 MB".
+ */
 export function gb(bytes: number): string {
-  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
+  const mb = Math.round(bytes / 1e6);
+  return mb >= 1000 ? `${(bytes / 1e9).toFixed(1)} GB` : `${mb} MB`;
 }
 
 /**
