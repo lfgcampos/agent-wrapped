@@ -150,6 +150,22 @@ test('an empty inline --source= reports a missing value', async () => {
   assert.doesNotMatch(out, /Unknown --source/);
 });
 
+test('a whitespace-only --source value reports a missing value in both forms', async () => {
+  for (const argv of [['--source', ' '], ['--source= ']]) {
+    const out = await run(argv, await home());
+    assert.match(out, /--source needs a value, for example --source claude-code\./);
+    assert.doesNotMatch(out, /Unknown --source/);
+  }
+});
+
+test('a whitespace-only --since value reports a missing value in both forms', async () => {
+  for (const argv of [['--since', ' '], ['--since=\t']]) {
+    const out = await run(argv, await home());
+    assert.match(out, /--since needs a value, for example --since 30d\./);
+    assert.doesNotMatch(out, /Could not understand/);
+  }
+});
+
 test('--since works in both the spaced and the inline form', async () => {
   const spaced = await run(['--since', '30d', '--no-save'], await home());
   const inline = await run(['--since=30d', '--no-save'], await home());

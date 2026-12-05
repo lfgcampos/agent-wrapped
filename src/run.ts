@@ -66,11 +66,11 @@ function flagValue(argv: string[], name: string): string | undefined {
 
 /**
  * `name` given with no usable value: a bare `name` whose next token is absent or
- * is another flag, or an inline `name=` with nothing after the `=`.
+ * is another flag, or a value (spaced or inline) that is empty or only whitespace.
  */
 function missingValue(argv: string[], name: string): boolean {
   const value = flagValue(argv, name);
-  return value === '' || (argv.includes(name) && value === undefined);
+  return value?.trim() === '' || (argv.includes(name) && value === undefined);
 }
 
 /**

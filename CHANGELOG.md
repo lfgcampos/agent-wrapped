@@ -10,7 +10,7 @@ Each released version needs a section here — the release workflow reads it as 
 
 - **A `--since` run gives no retention advice.** Its day count covered only the window. Its disk rate divided whole transcript files by the window's days. So the "days of history" warning, the suggested `cleanupPeriodDays` and the cost of a year were wrong. The card of a `--since` run has no retention warning. Its `--json` has `pruning` set to null. A full run still gives the advice.
 - **Tied models, skills and tools rank the same on every machine.** A tie used to break by the runtime's locale. Names that differ in case or accent, such as `Review` and `review`, could then change order between two people with identical usage. Ties now break by character code. That order puts the capital letters A to Z before the small letters, and puts accented letters after `z`.
-- **An empty `--since=` or `--source=` says the value is missing.** The inline form with nothing after the `=` used to print `Could not understand --since ""` or `Unknown --source ""`. It now prints the same "needs a value" message as the bare flag with no value.
+- **An empty or whitespace-only `--since` or `--source` value says the value is missing.** The inline form with nothing after the `=` used to print `Could not understand --since ""` or `Unknown --source ""`. A value of only spaces, such as `--source ' '`, printed the same kind of error. It now prints the same "needs a value" message as the bare flag with no value, in the spaced and the inline form.
 
 ## [0.5.0]
 
