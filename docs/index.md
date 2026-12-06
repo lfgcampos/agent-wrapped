@@ -86,7 +86,7 @@ Run `npx @lfgcampos/agent-wrapped` in a terminal. It reads the transcripts Claud
 
 ### Where does Claude Code store its transcripts and conversation history?
 
-In `~/.claude/projects`, as JSONL files — one directory per project, one file per session. Your settings, including retention, live in `~/.claude/settings.json`. Those are the only two paths agent-wrapped reads, both read-only.
+In `~/.claude/projects`, as JSONL files — one directory per project, one file per session. Your settings, including retention, live in `~/.claude/settings.json`. Codex keeps its sessions in `~/.codex/sessions`. Those are the only three paths agent-wrapped reads, all read-only.
 
 ### How long does Claude Code keep transcripts?
 
