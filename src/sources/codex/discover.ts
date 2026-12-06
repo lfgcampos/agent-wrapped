@@ -64,13 +64,16 @@ async function sessionMeta(path: string, z: Zlib): Promise<any | null> {
   }
 }
 
-/** Find every rollout under `root` whose first line is a valid `session_meta`. */
-export async function discoverWith(root: string, z: Zlib): Promise<TranscriptFile[]> {
+/**
+ * Find every rollout under `root` whose first line is a valid `session_meta`.
+ * With `minMtime`, discovery leaves out a rollout last written before it. It
+ * does not read that rollout's first line, so a --since run does not
+ * decompress old history.
+ */
+export async function discoverWith(root: string, z: Zlib, minMtime?: number): Promise<TranscriptFile[]> {
   const paths: string[] = [];
   await walk(root, 0, paths);
   const files = await mapLimit(paths, MAX_IN_FLIGHT, async (path): Promise<TranscriptFile | null> => {
-    const meta = await sessionMeta(path, z);
-    if (!meta) return null;
     let size = 0;
     let mtime = 0;
     try {
@@ -80,6 +83,9 @@ export async function discoverWith(root: string, z: Zlib): Promise<TranscriptFil
     } catch {
       // a file that vanished mid-scan keeps size 0 and mtime 0, and parse then skips it
     }
+    if (minMtime !== undefined && mtime < minMtime) return null;
+    const meta = await sessionMeta(path, z);
+    if (!meta) return null;
     return {
       path,
       size,
@@ -91,6 +97,6 @@ export async function discoverWith(root: string, z: Zlib): Promise<TranscriptFil
   return files.filter((f): f is TranscriptFile => f !== null);
 }
 
-export function discover(root: string): Promise<TranscriptFile[]> {
-  return discoverWith(root, zlib);
+export function discover(root: string, minMtime?: number): Promise<TranscriptFile[]> {
+  return discoverWith(root, zlib, minMtime);
 }

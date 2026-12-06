@@ -498,6 +498,48 @@ test('--since: a file last written before the window is skipped and a fresh file
   assert.deepEqual(outcome, { ok: false, reason: 'empty-window', cutoff: '2026-08-02' });
 });
 
+test('discover: a rollout older than the minimum mtime is never opened and not returned', async () => {
+  const h = await home({ 'old.jsonl.zst': meta('old', '/r'), 'new.jsonl.zst': meta('new', '/r') });
+  await utimes(sessionPath(h, 'old.jsonl.zst'), new Date('2026-07-01T12:00:00'), new Date('2026-07-01T12:00:00'));
+  await utimes(sessionPath(h, 'new.jsonl.zst'), new Date('2026-08-03T12:00:00'), new Date('2026-08-03T12:00:00'));
+  let opened = 0;
+  const z = {
+    createZstdDecompress: () => {
+      opened++;
+      return new PassThrough() as unknown as zlib.ZstdDecompress;
+    },
+  };
+  const minMtime = new Date('2026-08-02T00:00:00').getTime();
+  const kept = await discoverWith(codex.root(h)!, z, minMtime);
+  assert.deepEqual(kept.map((f) => basename(f.path)), ['new.jsonl.zst']);
+  assert.equal(opened, 1, 'only the fresh rollout is decompressed');
+  opened = 0;
+  const all = await discoverWith(codex.root(h)!, z);
+  assert.deepEqual(all.map((f) => basename(f.path)).sort(), ['new.jsonl.zst', 'old.jsonl.zst']);
+  assert.equal(opened, 2, 'without a minimum mtime every rollout is read');
+});
+
+test('analyseSource passes the start of the cutoff local day to discover only on a --since run', async () => {
+  const t = tok(10, 0, 5);
+  const h = await home({ 'a.jsonl': rollout('a', usage('2026-08-03T10:00:04.000Z', t, t)) });
+  const seen: Array<number | undefined> = [];
+  const spy = { ...codex, discover: (root: string, minMtime?: number) => (seen.push(minMtime), codex.discover(root, minMtime)) };
+  await analyseSource(spy, h, { since: null, save: false, now: NOW });
+  await analyseSource(spy, h, { since: new Date('2026-08-02T15:30:00'), save: false, now: NOW });
+  assert.deepEqual(seen, [undefined, new Date('2026-08-02T00:00:00').getTime()]);
+});
+
+test('--since: a Codex home whose rollouts are all older than the window is empty-window, not not-installed', async () => {
+  const h = await home({ 'old.jsonl': rollout('old') });
+  await utimes(sessionPath(h, 'old.jsonl'), new Date('2026-07-01T12:00:00'), new Date('2026-07-01T12:00:00'));
+  const outcome = await analyseSource(codex, h, { since: new Date('2026-08-02T00:00:00'), save: false, now: NOW });
+  assert.deepEqual(outcome, { ok: false, reason: 'empty-window', cutoff: '2026-08-02' });
+  const empty = await home({});
+  await mkdir(join(empty, '.codex', 'sessions'), { recursive: true });
+  const none = await analyseSource(codex, empty, { since: new Date('2026-08-02T00:00:00'), save: false, now: NOW });
+  assert.deepEqual(none, { ok: false, reason: 'not-installed' });
+});
+
 test('projectKey: an empty cut or a bare worktree folder folds to the part before it', () => {
   assert.equal(projectKey('/.worktrees/w'), '(unknown)');
   assert.equal(projectKey('/.claude/worktrees/w'), '(unknown)');
