@@ -65,6 +65,11 @@ const LIMIT_RE = /hit your (\w+) limit.*?resets ([\d:apm.]+)/i;
  * `userUuids` do the same for tool calls (by block id) and human turns (by
  * line uuid), so a duplicated transcript counts them once too. A block or line
  * without an id cannot be matched, so it is always counted.
+ *
+ * `counts` holds the tool and session counters as Maps. A tool name or a
+ * session id can be any string, `__proto__` and `constructor` included, and a
+ * plain object would read those from Object.prototype. parseAll turns the Maps
+ * into the plain objects of `Signals` once every file is read.
  */
 async function parseFile(
   file: TranscriptFile,
@@ -74,6 +79,7 @@ async function parseFile(
   limitKeys: Set<string>,
   toolUseIds: Set<string>,
   userUuids: Set<string>,
+  counts: { tools: Map<string, number>; sessions: Map<string, number> },
 ): Promise<void> {
   const sessionId = sessionIdOf(file);
   const stream = createReadStream(file.path, { encoding: 'utf8' });
@@ -130,7 +136,7 @@ async function parseFile(
       if (!firstSighting(toolUseIds, block.id)) continue;
       // Every MCP server would otherwise flood the list with one-off names.
       const name = block.name.startsWith('mcp__') ? 'MCP tool' : block.name;
-      signals.toolCounts[name] = (signals.toolCounts[name] ?? 0) + 1;
+      counts.tools.set(name, (counts.tools.get(name) ?? 0) + 1);
     }
     const message = parsed.message ?? {};
     const usage = message.usage;
@@ -138,7 +144,7 @@ async function parseFile(
     const id: string | undefined = message.id ?? parsed.requestId;
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    signals.sessionCalls[sessionId] = (signals.sessionCalls[sessionId] ?? 0) + 1;
+    counts.sessions.set(sessionId, (counts.sessions.get(sessionId) ?? 0) + 1);
     const model: string = message.model ?? '';
     if (!model || model === '<synthetic>') continue;
     out.push({
@@ -168,11 +174,12 @@ export async function parseAll(
   const userUuids = new Set<string>();
   const out: UsageRecord[] = [];
   const signals: Signals = { toolCounts: {}, userMessages: 0, limitEvents: [], overloads: 0, sessionCalls: {} };
+  const counts = { tools: new Map<string, number>(), sessions: new Map<string, number>() };
   let firstError: unknown;
   let failures = 0;
   for (const file of files) {
     try {
-      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids);
+      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids, counts);
     } catch (error) {
       // A file can vanish or become unreadable between discovery and here (retention
       // pruning, EACCES). One such file must not remove the card. A file that fails
@@ -184,6 +191,10 @@ export async function parseAll(
   // resolving empty would report it as a brand-new install. When records exist, the
   // card renders from them. An empty file list has no failure and resolves empty.
   if (failures > 0 && out.length === 0) throw firstError;
+  // Object.fromEntries defines each key as an own property, so `__proto__`
+  // becomes a key like any other instead of setting the prototype.
+  signals.toolCounts = Object.fromEntries(counts.tools);
+  signals.sessionCalls = Object.fromEntries(counts.sessions);
   signals.limitEvents.sort((a, b) => a.day.localeCompare(b.day));
   return { records: out, signals };
 }
