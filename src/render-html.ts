@@ -87,7 +87,7 @@ function card(result: SourceResult): string {
       ? `<div class="stat"><b>${pct(stats.topRepoShare)}</b><span>of your writing went to your busier repo, of 2</span></div>`
       : '';
 
-  const warning = pruning?.atRisk
+  const warning = pruning?.atRisk && disk
     ? `<p class="warn">&#9888; ${stats.elapsedDays} days of history &middot; ${gb(disk.bytesOnDisk)} on disk (${gb(disk.bytesPerDay)}/day). ${retentionCause(pruning.cleanupPeriodDays, '<code>~/.claude/settings.json</code>')}. A full year would cost about ${gb(pruning.yearBytes)} &mdash; set <code>"cleanupPeriodDays": ${pruning.suggestedDays}</code> in <code>~/.claude/settings.json</code> for roughly ${gb(pruning.suggestedBytes)}.</p>`
     : '';
 

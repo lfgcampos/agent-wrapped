@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdtemp, mkdir, writeFile, readFile, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { analyseSource } from '../src/pipeline.js';
+import { renderJson } from '../src/run.js';
 import { claudeCode } from '../src/sources/claude-code/index.js';
 import { localDay } from '../src/stats.js';
 import { renderTerminal } from '../src/render-terminal.js';
@@ -66,7 +67,7 @@ test('analysing a source produces stats, rhythm and disk together', async () => 
   assert.equal(r.id, 'claude-code');
   assert.equal(r.label, 'Claude Code');
   assert.equal(r.stats.calls, 6);
-  assert.ok(r.disk.bytesOnDisk > 0, 'disk figures come from the discovered files');
+  assert.ok(r.disk && r.disk.bytesOnDisk > 0, 'disk figures come from the discovered files');
   assert.ok(r.pruning, 'Claude Code supplies pruning advice');
 });
 
@@ -142,6 +143,23 @@ test('--since opens a file last written earlier on the cutoff day, and skips one
   if (!outcome.ok) throw new Error(`expected a successful outcome, got reason: ${outcome.reason}`);
   assert.deepEqual(opened, [sameDay], 'only the file written on the cutoff day is opened');
   assert.equal(outcome.result.stats.calls, 1);
+});
+
+test('--since reports no disk figures, and --json prints disk as null', async () => {
+  // The pre-filter keeps whole files that still hold records from before the
+  // window, so their size over the window's active days is no rate at all.
+  const since = new Date('2026-07-01T00:00:00.000');
+  const windowed = await analyseSource(claudeCode, fixtureHome, { since, save: false, now: NOW });
+  if (!windowed.ok) throw new Error(`expected a successful outcome, got reason: ${windowed.reason}`);
+  assert.equal(windowed.result.disk, null);
+  assert.equal(windowed.result.pruning, null, 'retention advice needs a disk rate');
+  const json = JSON.parse(renderJson([claudeCode], [windowed])).sources['claude-code'];
+  assert.equal(json.disk, null);
+
+  const full = await analyseSource(claudeCode, fixtureHome, { since: null, save: false, now: NOW });
+  if (!full.ok) throw new Error(`expected a successful outcome, got reason: ${full.reason}`);
+  assert.ok(full.result.disk && full.result.disk.bytesPerDay > 0, 'a full run keeps its disk figures');
+  assert.ok(full.result.pruning, 'a full run keeps its retention advice');
 });
 
 test('--since on the first day a Date can hold keeps every file', async () => {

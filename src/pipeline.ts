@@ -13,7 +13,8 @@ export interface SourceResult {
   stats: Stats;
   rhythm: Rhythm;
   signals: Signals;
-  disk: Disk;
+  /** Null under --since: the kept files hold history from before the window. */
+  disk: Disk | null;
   pruning: Pruning | null;
   previous: Snapshot | null;
   delta: Delta | null;
@@ -112,10 +113,10 @@ export async function analyseSource(
 
     const stats = computeStats(records);
     const rhythm = computeRhythm(records, now);
-    const disk = computeDisk(files, stats);
-    // Retention advice needs the full history: under --since, the day count is
-    // the window's and the disk rate divides whole files by the window's days.
-    const pruning = source.pruning && !opts.since ? await source.pruning(home, stats, disk) : null;
+    // Disk figures and retention advice need the full history: under --since, the day
+    // count is the window's and a disk rate would divide whole files by the window's days.
+    const disk = opts.since ? null : computeDisk(files, stats);
+    const pruning = source.pruning && disk ? await source.pruning(home, stats, disk) : null;
 
     const dir = snapshotDir(home);
     const today = todayStamp(now);
