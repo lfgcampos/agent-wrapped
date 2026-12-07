@@ -39,4 +39,4 @@ Delete every comment, the ones in the sections included, before you open the pul
 - `npm test`: <!-- pass, fail or not run -->
 - Test for the change: <!-- Name the test that fails without the change. -->
 - Own data: <!-- Did you run the CLI against your own `~/.claude` and look at the output? Say yes or no. Never paste that data here. -->
-- Not verified: <!-- each check you did not run, such as the timezones job. Write "none" only when you ran every check this change needs. -->
+- Not verified: <!-- each check you did not run, such as `npm test` under `TZ=Pacific/Kiritimati` or `TZ=Pacific/Pago_Pago`, which CI does not run. Write "none" only when you ran every check this change needs. -->

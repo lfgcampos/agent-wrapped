@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderHtml } from '../src/render-html.js';
-import { pct } from '../src/render-terminal.js';
+import { pct, renderTerminal } from '../src/render-terminal.js';
 import type { SourceResult } from '../src/pipeline.js';
 import type { Disk, Pruning, Rhythm, Signals, Stats } from '../src/types.js';
 
@@ -142,9 +142,9 @@ test('the header says how many of the elapsed days were worked', () => {
 });
 
 test('two sources produce two sections on one page, not just the first', () => {
-  // This is the exact bug Task 7 was assigned to fix — --html wrote only
-  // cards[0] and silently dropped every card after it. Nothing before this
-  // test exercised renderHtml with more than one element.
+  // Pins a past bug: --html wrote only cards[0] and silently dropped every
+  // card after it. Nothing before this test exercised renderHtml with more
+  // than one element.
   const second: SourceResult = { ...result(), id: 'second', label: 'Second Agent' };
   const html = renderHtml([result(), second]);
   assert.match(html, /CLAUDE CODE/);
@@ -181,6 +181,79 @@ test('shows the retention warning with a size-aware horizon, not a hardcoded yea
   assert.match(html, /cleanupPeriodDays": 60/, 'recommends the horizon that fits the disk budget');
   assert.match(html, /9\.7 GB/, 'shows what a full year would actually cost');
   assert.match(html, /26 MB\/day/, 'shows the measured growth rate');
+});
+
+test('names the configured cleanupPeriodDays instead of the default', () => {
+  const warning = htmlWarning(result({ pruning: { ...pruning, cleanupPeriodDays: 14 } }));
+  assert.match(warning, /settings\.json<\/code> deletes transcripts after 14 days/);
+  assert.doesNotMatch(warning, /by default/);
+});
+
+test('says "by default" when cleanupPeriodDays is not set', () => {
+  assert.match(htmlWarning(result()), /~30 days by default/);
+});
+
+test('says "1 day", not "1 days", for a one-day retention', () => {
+  const r = result({ pruning: { ...pruning, cleanupPeriodDays: 1 } });
+  assert.match(htmlWarning(r), /after 1 day\./);
+  assert.match(terminalWarning(r), /after 1 day,/);
+});
+
+test('names a cleanupPeriodDays of 0 as set, never "after 0 days"', () => {
+  const r = result({ pruning: { ...pruning, cleanupPeriodDays: 0 } });
+  for (const warning of [htmlWarning(r), terminalWarning(r)]) {
+    assert.match(warning, /sets cleanupPeriodDays to 0/);
+    assert.doesNotMatch(warning, /after 0 days/);
+  }
+});
+
+/** Every byte figure ("3.0 GB", "26 MB") in a card's retention warning, in order. */
+function byteFigures(text: string): string[] {
+  return text.match(/\d+(?:\.\d+)? [MG]B/g) ?? [];
+}
+
+function htmlWarning(r: SourceResult): string {
+  return renderHtml([r]).match(/<p class="warn">[\s\S]*?<\/p>/)?.[0] ?? '';
+}
+
+function terminalWarning(r: SourceResult): string {
+  const out = renderTerminal(r);
+  return out.slice(out.indexOf('⚠'));
+}
+
+test('a 3 GB history reads "3.0 GB on disk" on both cards', () => {
+  const r = result({ disk: { bytesOnDisk: 3e9, bytesPerDay: 2.6e7 } });
+  assert.match(htmlWarning(r), /3\.0 GB on disk/);
+  assert.match(terminalWarning(r), /3\.0 GB on disk/);
+});
+
+test('a history just under 1 GB reads "1.0 GB on disk" on both cards, never "1000 MB"', () => {
+  const r = result({ disk: { bytesOnDisk: 999.6e6, bytesPerDay: 2.6e7 } });
+  for (const warning of [htmlWarning(r), terminalWarning(r)]) {
+    assert.match(warning, /1\.0 GB on disk/);
+    assert.doesNotMatch(warning, /1000 MB/);
+  }
+});
+
+test('a 50 MB year reads "50 MB" on both cards, never "0.1 GB"', () => {
+  const r = result({ pruning: { ...pruning, yearBytes: 5e7 } });
+  for (const warning of [htmlWarning(r), terminalWarning(r)]) {
+    assert.match(warning, /about 50 MB/);
+    assert.doesNotMatch(warning, /0\.1 GB/);
+  }
+});
+
+test('the HTML card and the terminal card print the same disk figures', () => {
+  const cases: SourceResult[] = [
+    result(),
+    result({ disk: { bytesOnDisk: 3e9, bytesPerDay: 1.2e9 } }),
+    result({ pruning: { ...pruning, yearBytes: 5e7, suggestedBytes: 4e8 } }),
+  ];
+  for (const r of cases) {
+    const figures = byteFigures(htmlWarning(r));
+    assert.equal(figures.length, 4, 'the HTML warning prints four byte figures');
+    assert.deepEqual(figures, byteFigures(terminalWarning(r)));
+  }
 });
 
 test('a source with no pruning advice gets no retention warning', () => {

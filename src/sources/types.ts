@@ -37,7 +37,13 @@ export interface Source {
    * `~`-relative form each agent documents itself with.
    */
   notInstalled: string;
-  discover(root: string): Promise<TranscriptFile[]>;
+  /**
+   * Every transcript under `root`, or with `minMtime` (epoch ms) every
+   * transcript last written at or after it. A source can leave out an older
+   * file without opening it. The caller still filters by mtime, so a source
+   * that ignores the argument stays correct.
+   */
+  discover(root: string, minMtime?: number): Promise<TranscriptFile[]>;
   parse(files: TranscriptFile[]): Promise<{ records: UsageRecord[]; signals: Signals }>;
   /**
    * Pruning advice, for an agent that deletes history on a schedule.

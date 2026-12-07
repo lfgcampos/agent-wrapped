@@ -8,6 +8,7 @@ import { analyseSource } from '../src/pipeline.js';
 import { renderJson } from '../src/run.js';
 import { claudeCode } from '../src/sources/claude-code/index.js';
 import { localDay } from '../src/stats.js';
+import { renderTerminal } from '../src/render-terminal.js';
 import type { Source } from '../src/sources/types.js';
 import type { TranscriptFile } from '../src/types.js';
 
@@ -89,6 +90,25 @@ test('a window with no activity in it reports the cutoff, not "not found"', asyn
   assert.equal(outcome.cutoff, localDay(since.toISOString()));
 });
 
+test('--since gives no retention advice, because its day and disk figures come from the window', async () => {
+  // The long fixture spans 2026-07-05 to 2026-07-31 and its settings.json has no
+  // cleanupPeriodDays, so a full run is at risk. The same span inside a window
+  // must still give no advice, and its card must carry no retention warning.
+  const longHome = join(repo, 'test', 'fixtures', 'claude-code-long');
+  const now = new Date('2026-08-01T12:00:00.000');
+  const full = await analyseSource(claudeCode, longHome, { since: null, save: false, now });
+  if (!full.ok) throw new Error('expected a successful outcome');
+  assert.ok(full.result.stats.elapsedDays >= 25, 'the fixture spans enough days to be at risk');
+  assert.equal(full.result.pruning?.atRisk, true, 'a full run warns about retention');
+
+  const since = new Date('2026-07-01T00:00:00.000');
+  const windowed = await analyseSource(claudeCode, longHome, { since, save: false, now });
+  if (!windowed.ok) throw new Error('expected a successful outcome');
+  assert.equal(windowed.result.stats.calls, full.result.stats.calls, 'the window keeps every record');
+  assert.equal(windowed.result.pruning, null);
+  assert.doesNotMatch(renderTerminal(windowed.result), /days of history|cleanupPeriodDays/);
+});
+
 test('--since opens a file last written earlier on the cutoff day, and skips one written before that day', async () => {
   // The record filter keeps the whole cutoff local day, so the file pre-filter
   // must use the start of that day too. Otherwise a window such as 30d, whose
@@ -156,6 +176,34 @@ test('--since on the first day a Date can hold keeps every file', async () => {
     if (savedTz === undefined) delete process.env.TZ;
     else process.env.TZ = savedTz;
   }
+});
+
+/** The fixture's records, with one usage-limit event on each side of 2020-01-01. */
+const limitSource: Source = {
+  ...claudeCode,
+  async parse(files: TranscriptFile[]) {
+    const parsed = await claudeCode.parse(files);
+    parsed.signals.limitEvents = [
+      { day: '2019-12-31', kind: 'session', resets: '5pm' },
+      { day: '2020-01-01', kind: 'session', resets: '5pm' },
+    ];
+    return parsed;
+  },
+};
+
+test('--since drops usage-limit events from before the cutoff day', async () => {
+  // A transcript last written inside the window still holds older lines, so
+  // its limit events need the same cutoff day as its usage records.
+  const since = new Date('2020-01-01T12:00:00.000');
+  const outcome = await analyseSource(limitSource, fixtureHome, { since, save: false, now: NOW });
+  if (!outcome.ok) throw new Error(`expected a successful outcome, got reason: ${outcome.reason}`);
+  assert.deepEqual(outcome.result.signals.limitEvents.map((e) => e.day), ['2020-01-01']);
+});
+
+test('without --since every usage-limit event is kept', async () => {
+  const outcome = await analyseSource(limitSource, fixtureHome, { since: null, save: false, now: NOW });
+  if (!outcome.ok) throw new Error(`expected a successful outcome, got reason: ${outcome.reason}`);
+  assert.deepEqual(outcome.result.signals.limitEvents.map((e) => e.day), ['2019-12-31', '2020-01-01']);
 });
 
 test('files that hold no usable records report no-records with the file count', async () => {

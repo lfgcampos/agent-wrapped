@@ -110,6 +110,25 @@ test('rule 1: a zlib without zstd skips a .zst beside a .jsonl and never throws'
   assert.deepEqual(lines, []);
 });
 
+test('parseAllWith rejects when every file of a non-empty list fails to open', async () => {
+  const h = await home({});
+  const gone = [file(sessionPath(h, 'gone-a.jsonl')), file(sessionPath(h, 'gone-b.jsonl'))];
+  await assert.rejects(parseAllWith(gone, zlib), { code: 'ENOENT' });
+});
+
+test('parseAllWith resolves when at least one file is read and the others fail to open', async () => {
+  const t = tok(10, 0, 5);
+  const h = await home({ 'a.jsonl': rollout('a', usage(T4, t, t)) });
+  const files = [file(sessionPath(h, 'gone.jsonl')), file(sessionPath(h, 'a.jsonl'))];
+  const { records } = await parseAllWith(files, zlib);
+  assert.equal(records.length, 1);
+});
+
+test('parseAllWith resolves with no records for an empty list', async () => {
+  const { records } = await parseAllWith([], zlib);
+  assert.deepEqual(records, []);
+});
+
 test('rule 1: no file of the codex source imports a named zstd function from node:zlib', async () => {
   const dir = join(repo, 'src', 'sources', 'codex');
   const names = await readdir(dir);
@@ -477,6 +496,48 @@ test('--since: a file last written before the window is skipped and a fresh file
   await utimes(sessionPath(h, 'new.jsonl'), new Date('2026-07-01T12:00:00'), new Date('2026-07-01T12:00:00'));
   const outcome = await analyseSource(codex, h, { since, save: false, now: NOW });
   assert.deepEqual(outcome, { ok: false, reason: 'empty-window', cutoff: '2026-08-02' });
+});
+
+test('discover: a rollout older than the minimum mtime is never opened and not returned', async () => {
+  const h = await home({ 'old.jsonl.zst': meta('old', '/r'), 'new.jsonl.zst': meta('new', '/r') });
+  await utimes(sessionPath(h, 'old.jsonl.zst'), new Date('2026-07-01T12:00:00'), new Date('2026-07-01T12:00:00'));
+  await utimes(sessionPath(h, 'new.jsonl.zst'), new Date('2026-08-03T12:00:00'), new Date('2026-08-03T12:00:00'));
+  let opened = 0;
+  const z = {
+    createZstdDecompress: () => {
+      opened++;
+      return new PassThrough() as unknown as zlib.ZstdDecompress;
+    },
+  };
+  const minMtime = new Date('2026-08-02T00:00:00').getTime();
+  const kept = await discoverWith(codex.root(h)!, z, minMtime);
+  assert.deepEqual(kept.map((f) => basename(f.path)), ['new.jsonl.zst']);
+  assert.equal(opened, 1, 'only the fresh rollout is decompressed');
+  opened = 0;
+  const all = await discoverWith(codex.root(h)!, z);
+  assert.deepEqual(all.map((f) => basename(f.path)).sort(), ['new.jsonl.zst', 'old.jsonl.zst']);
+  assert.equal(opened, 2, 'without a minimum mtime every rollout is read');
+});
+
+test('analyseSource passes the start of the cutoff local day to discover only on a --since run', async () => {
+  const t = tok(10, 0, 5);
+  const h = await home({ 'a.jsonl': rollout('a', usage('2026-08-03T10:00:04.000Z', t, t)) });
+  const seen: Array<number | undefined> = [];
+  const spy = { ...codex, discover: (root: string, minMtime?: number) => (seen.push(minMtime), codex.discover(root, minMtime)) };
+  await analyseSource(spy, h, { since: null, save: false, now: NOW });
+  await analyseSource(spy, h, { since: new Date('2026-08-02T15:30:00'), save: false, now: NOW });
+  assert.deepEqual(seen, [undefined, new Date('2026-08-02T00:00:00').getTime()]);
+});
+
+test('--since: a Codex home whose rollouts are all older than the window is empty-window, not not-installed', async () => {
+  const h = await home({ 'old.jsonl': rollout('old') });
+  await utimes(sessionPath(h, 'old.jsonl'), new Date('2026-07-01T12:00:00'), new Date('2026-07-01T12:00:00'));
+  const outcome = await analyseSource(codex, h, { since: new Date('2026-08-02T00:00:00'), save: false, now: NOW });
+  assert.deepEqual(outcome, { ok: false, reason: 'empty-window', cutoff: '2026-08-02' });
+  const empty = await home({});
+  await mkdir(join(empty, '.codex', 'sessions'), { recursive: true });
+  const none = await analyseSource(codex, empty, { since: new Date('2026-08-02T00:00:00'), save: false, now: NOW });
+  assert.deepEqual(none, { ok: false, reason: 'not-installed' });
 });
 
 test('projectKey: an empty cut or a bare worktree folder folds to the part before it', () => {
