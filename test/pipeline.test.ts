@@ -211,6 +211,29 @@ test('save: false writes no snapshot', async () => {
   assert.equal(outcome.result.savedTo, null);
 });
 
+test('a --since run is not compared to the last snapshot, and a full run still is', async () => {
+  // A snapshot always comes from a full run, because a --since run never saves
+  // one. Comparing a window's totals to it would set a window beside all of history
+  // and report deleted history that was never deleted.
+  const home = await mkdtemp(join(tmpdir(), 'aw-since-snapshot-'));
+  const fixtureOnly: Source = { ...claudeCode, root: () => claudeCode.root(fixtureHome) };
+  const dayBefore = new Date(NOW.getTime() - 86_400_000);
+  const first = await analyseSource(fixtureOnly, home, { since: null, save: true, now: dayBefore });
+  if (!first.ok) throw new Error(`expected a successful outcome, got reason: ${first.reason}`);
+  assert.ok(first.result.savedTo, 'expected the full run to save a snapshot');
+
+  const since = new Date('2026-01-01T00:00:00.000');
+  const windowed = await analyseSource(fixtureOnly, home, { since, save: false, now: NOW });
+  if (!windowed.ok) throw new Error(`expected a successful outcome, got reason: ${windowed.reason}`);
+  assert.equal(windowed.result.previous, null);
+  assert.equal(windowed.result.delta, null);
+
+  const full = await analyseSource(fixtureOnly, home, { since: null, save: false, now: NOW });
+  if (!full.ok) throw new Error(`expected a successful outcome, got reason: ${full.reason}`);
+  assert.ok(full.result.previous, 'a full run loads the earlier snapshot');
+  assert.ok(full.result.delta, 'a full run computes a delta against it');
+});
+
 test('with no now supplied, the streak and the snapshot key still derive from one instant', async () => {
   // opts.now is deliberately omitted — the bug is invisible whenever a caller
   // supplies it, which is exactly why every other test in this file (and the

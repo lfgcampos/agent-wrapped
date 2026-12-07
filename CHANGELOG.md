@@ -8,6 +8,7 @@ Each released version needs a section here — the release workflow reads it as 
 
 ### Fixed
 
+- **A `--since` run is no longer compared to the last snapshot.** A snapshot always holds full history, so the card set a window total beside a full-history total, and it could warn that days of history were deleted when nothing was. The card of a `--since` run has no "SINCE YOUR LAST SNAPSHOT" block, and its `--json` has `previous` and `delta` set to null. A full run still shows the comparison.
 - **A short `cleanupPeriodDays` now gets the retention warning.** The warning waited for 25 days of history. With a value such as 7 or 14, Claude Code deletes transcripts before the history reaches 25 days. So the warning never showed. It now shows once the history is within 5 days of the configured value. When the value is 5 or lower, the warning shows with any history. With no setting it still starts at 25 days.
 - **`--since` rejects a date later than today.** A run with `--since 2030-01-01` printed "No activity since 2030-01-01.". That message hid a typo in the date. The run now prints the "Could not understand --since" message. Today's date is still accepted.
 - **A `--since` run gives no retention advice.** Its day count covered only the window. Its disk rate divided whole transcript files by the window's days. So the "days of history" warning, the suggested `cleanupPeriodDays` and the cost of a year were wrong. The card of a `--since` run has no retention warning. Its `--json` has `pruning` set to null. A full run still gives the advice.
