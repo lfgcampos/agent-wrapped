@@ -40,10 +40,28 @@ test('--source narrows to one source', () => {
   assert.deepEqual(sources.map((s) => s.id), ['claude-code']);
 });
 
-test('an unknown --source names the ids that would have worked', () => {
-  const { error } = selectSources(fixtureHome, 'nope');
-  assert.match(error ?? '', /nope/);
-  assert.match(error ?? '', /claude-code, codex/);
+test('--source matches an id in any letter case', () => {
+  const { sources, error } = selectSources(codexHome, 'Codex');
+  assert.equal(error, undefined);
+  assert.deepEqual(sources.map((s) => s.id), ['codex']);
+});
+
+test('--source ignores spaces around the id', () => {
+  const { sources, error } = selectSources(fixtureHome, ' claude-code ');
+  assert.equal(error, undefined);
+  assert.deepEqual(sources.map((s) => s.id), ['claude-code']);
+});
+
+test('an unknown --source gives the full error with the ids that would have worked', () => {
+  const { sources, error } = selectSources(fixtureHome, 'nope');
+  assert.deepEqual(sources, []);
+  assert.equal(error, 'Unknown --source "nope".\nAvailable: claude-code, codex');
+});
+
+test('an unknown --source quotes the value as it was typed', () => {
+  const { sources, error } = selectSources(fixtureHome, ' Nope ');
+  assert.deepEqual(sources, []);
+  assert.equal(error, 'Unknown --source " Nope ".\nAvailable: claude-code, codex');
 });
 
 test('--source naming a source that is not installed is not an error', async () => {

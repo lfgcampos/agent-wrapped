@@ -68,4 +68,4 @@ jobs:
         run: |
           echo "::error::A prerequisite job did not succeed: ${{ join(needs.*.result, ', ') }}"
           exit 1
-      - run: echo "test, release-notes and timezones all succeeded."
+      - run: echo "test and release-notes both succeeded."

@@ -74,25 +74,38 @@ export async function analyseSource(
     const root = source.root(home);
     if (!root) return { ok: false, reason: 'not-installed' };
 
-    let files = await source.discover(root);
-    if (files.length === 0) return { ok: false, reason: 'not-installed' };
     // The record filter below keeps the whole cutoff local day, so the file
     // pre-filter compares against the start of that day, not the since instant.
     // A file last written before that day cannot hold a record the window keeps,
     // so it is skipped without ever being opened. --since makes the scan cheaper.
+    let minMtime: number | undefined;
     if (opts.since) {
       const dayStart = new Date(opts.since);
       dayStart.setHours(0, 0, 0, 0);
       // On the first day a Date can hold, local midnight can fall before the
       // earliest valid Date and come out NaN. No file is older than that day.
-      if (!Number.isNaN(dayStart.getTime())) files = files.filter((f) => f.mtime >= dayStart.getTime());
+      if (!Number.isNaN(dayStart.getTime())) minMtime = dayStart.getTime();
     }
+
+    let files = await source.discover(root, minMtime);
+    // A source can leave out old files during discovery. Under --since, an
+    // empty result does not prove that the history is empty. A second discovery
+    // without the bound tells an empty window from no history. Only an empty
+    // window pays for that second, full scan.
+    if (files.length === 0 && (minMtime === undefined || (await source.discover(root)).length === 0)) {
+      return { ok: false, reason: 'not-installed' };
+    }
+    if (minMtime !== undefined) files = files.filter((f) => f.mtime >= minMtime);
 
     let { records, signals } = await source.parse(files);
     if (opts.since) {
       const cutoff = localDay(opts.since.toISOString());
       records = records.filter((r) => localDay(r.ts) >= cutoff);
       if (records.length === 0) return { ok: false, reason: 'empty-window', cutoff };
+      // A file written inside the window still holds its older lines, so its
+      // limit events need the same cutoff day. Tool counts and turns carry no
+      // day, so they still cover every line of each file that was read.
+      signals = { ...signals, limitEvents: signals.limitEvents.filter((e) => e.day >= cutoff) };
     } else if (records.length === 0) {
       return { ok: false, reason: 'no-records', files: files.length };
     }
@@ -100,7 +113,9 @@ export async function analyseSource(
     const stats = computeStats(records);
     const rhythm = computeRhythm(records, now);
     const disk = computeDisk(files, stats);
-    const pruning = source.pruning ? await source.pruning(home, stats, disk) : null;
+    // Retention advice needs the full history: under --since, the day count is
+    // the window's and the disk rate divides whole files by the window's days.
+    const pruning = source.pruning && !opts.since ? await source.pruning(home, stats, disk) : null;
 
     const dir = snapshotDir(home);
     const today = todayStamp(now);

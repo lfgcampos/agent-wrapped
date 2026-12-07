@@ -21,7 +21,8 @@ export function detectSources(home: string): Source[] {
 /** Resolve --source into a source list, or an error naming the valid ids. */
 export function selectSources(home: string, id?: string): { sources: Source[]; error?: string } {
   if (id === undefined) return { sources: detectSources(home) };
-  const match = SOURCES.find((s) => s.id === id);
+  const wanted = id.trim().toLowerCase();
+  const match = SOURCES.find((s) => s.id === wanted);
   if (!match) {
     return {
       sources: [],

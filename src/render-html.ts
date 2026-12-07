@@ -1,7 +1,7 @@
 import type { SourceResult } from './pipeline.js';
 import type { Unsupported } from './sources/types.js';
 import { toolShares, sessionStats } from './rhythm.js';
-import { duration, pct } from './render-terminal.js';
+import { duration, gb, pct, retentionCause } from './render-terminal.js';
 
 /** Skill names come from disk and are interpolated into markup, so escape them. */
 function escapeHtml(value: string): string {
@@ -88,7 +88,7 @@ function card(result: SourceResult): string {
       : '';
 
   const warning = pruning?.atRisk
-    ? `<p class="warn">&#9888; ${stats.elapsedDays} days of history &middot; ${(disk.bytesOnDisk / 1e6).toFixed(0)} MB on disk (${(disk.bytesPerDay / 1e6).toFixed(0)} MB/day). Claude Code deletes transcripts after ~30 days by default. A full year would cost about ${(pruning.yearBytes / 1e9).toFixed(1)} GB &mdash; set <code>"cleanupPeriodDays": ${pruning.suggestedDays}</code> in <code>~/.claude/settings.json</code> for roughly ${(pruning.suggestedBytes / 1e9).toFixed(1)} GB.</p>`
+    ? `<p class="warn">&#9888; ${stats.elapsedDays} days of history &middot; ${gb(disk.bytesOnDisk)} on disk (${gb(disk.bytesPerDay)}/day). ${retentionCause(pruning.cleanupPeriodDays, '<code>~/.claude/settings.json</code>')}. A full year would cost about ${gb(pruning.yearBytes)} &mdash; set <code>"cleanupPeriodDays": ${pruning.suggestedDays}</code> in <code>~/.claude/settings.json</code> for roughly ${gb(pruning.suggestedBytes)}.</p>`
     : '';
 
   return `<section>

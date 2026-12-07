@@ -62,6 +62,16 @@ test('a short window on an unconfigured install is not yet at risk', async () =>
   assert.equal(r.atRisk, false);
 });
 
+test('a configured window shorter than the default warns before it fills', async () => {
+  const path = await settings('{"cleanupPeriodDays": 14}');
+  for (const [lastDay, atRisk] of [['2026-08-08', false], ['2026-08-09', true], ['2026-08-13', true]] as const) {
+    const s = stats('2026-08-01', lastDay);
+    const r = await detectPruning(path, s, computeDisk([], s));
+    assert.ok(r);
+    assert.equal(r.atRisk, atRisk, `${s.elapsedDays} days of history`);
+  }
+});
+
 const files = (size: number, count: number) =>
   Array.from({ length: count }, (_, i) => ({
     path: `/tmp/f${i}.jsonl`, size, mtime: 0, project: 'a', fromSubagentDir: false,

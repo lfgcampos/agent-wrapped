@@ -160,13 +160,19 @@ export async function parseAllWith(
   const sessionCalls = new Map<string, number>();
   const toolCounts = new Map<string, number>();
   const shared: Shared = { seen: new Set(), toolCallIds: new Set(), messages: new Set(), out: [], signals, sessionCalls, toolCounts };
+  let firstError: unknown;
+  let failures = 0;
   for (const file of files) {
     try {
       await parseFile(file, shared, z);
-    } catch {
+    } catch (error) {
       // one unreadable file must not remove the card; a file that fails mid-stream keeps the records read before the failure
+      if (failures++ === 0) firstError = error;
     }
   }
+  // Every file failed and none left a record: the source failed. Resolving empty
+  // would report it as a brand-new install. An empty file list resolves empty.
+  if (files.length > 0 && failures === files.length && shared.out.length === 0) throw firstError;
   signals.sessionCalls = Object.fromEntries(sessionCalls);
   signals.toolCounts = Object.fromEntries(toolCounts);
   return { records: shared.out, signals };

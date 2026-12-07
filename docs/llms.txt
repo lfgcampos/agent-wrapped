@@ -10,7 +10,8 @@
 Run it with `npx @lfgcampos/agent-wrapped` on Node 22 or newer. Nothing is uploaded, there is
 no account, and there is no telemetry: it reads only the local history
 directories of the agents installed on your machine, always read-only — for
-Claude Code that's `~/.claude/projects` and `~/.claude/settings.json`. Pass
+Claude Code that's `~/.claude/projects` and `~/.claude/settings.json`, and for
+Codex it's `~/.codex/sessions`. Pass
 `--source <id>` to restrict a run to one agent.
 
 It also warns when Claude Code's transcript retention (`cleanupPeriodDays`, ~30 days

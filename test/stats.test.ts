@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeStats, displayModel, localDay } from '../src/stats.js';
+import { byCodeUnit, computeStats, displayModel, localDay } from '../src/stats.js';
 import type { UsageRecord } from '../src/types.js';
 
 function rec(over: Partial<UsageRecord> = {}): UsageRecord {
@@ -163,6 +163,26 @@ test('equal-output models and skills rank by name, whatever order the records ar
   assert.deepEqual(backward.topSkills, forward.topSkills);
   assert.deepEqual(forward.models.map((m) => m.model), ['Opus 5', 'Fable 5.1', 'Haiku 4.5', 'Sonnet 4.5']);
   assert.deepEqual(forward.topSkills.map((s) => s.skill), ['alpha', 'beta', 'gamma', 'mid']);
+});
+
+test('tied skill names that differ only in case or accent rank by code unit, not by locale', () => {
+  // Code units put 'R' before 'r' and 'f' before 'é'. localeCompare puts
+  // 'éclair' before 'fable' in en, de, sv, da and tr, so that pair fails under
+  // any of them. The case pair alone would pass under da, which puts 'R' first.
+  const s = computeStats([
+    rec({ skill: 'review', output: 10 }),
+    rec({ skill: 'Review', output: 10 }),
+    rec({ skill: 'éclair', output: 10 }),
+    rec({ skill: 'fable', output: 10 }),
+  ]);
+  assert.deepEqual(s.topSkills.map((k) => k.skill), ['Review', 'fable', 'review', 'éclair']);
+});
+
+test('byCodeUnit orders by UTF-16 code unit and returns 0 only for equal strings', () => {
+  assert.deepEqual(['b', 'é', 'B', 'f', 'a'].sort(byCodeUnit), ['B', 'a', 'b', 'f', 'é']);
+  assert.equal(byCodeUnit('x', 'x'), 0);
+  assert.ok(byCodeUnit('a', 'b') < 0);
+  assert.ok(byCodeUnit('b', 'a') > 0);
 });
 
 test('one model on two context tiers is one share, not two', () => {

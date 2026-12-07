@@ -131,7 +131,7 @@ They complement each other. Claude Code's built-in `/insights` asks a model to w
 
 ## Requirements
 
-Node 22 or newer. Tested on Node 22, 24 and 26, on Linux, macOS and Windows, and across four timezones — day boundaries are computed locally, and that is easy to get wrong.
+Node 22 or newer. Tested on Node 22, 24 and 26, on Linux, macOS and Windows. Day boundaries are computed in your local timezone, which is easy to get wrong, so the tests build their dates from local times and do not depend on the timezone they run in. CI runs in its default timezone only.
 
 ## Releasing
 
