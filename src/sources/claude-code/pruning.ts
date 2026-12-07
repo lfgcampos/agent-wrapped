@@ -4,8 +4,11 @@ import type { Disk, Pruning, Stats } from '../../types.js';
 /** Claude Code's default transcript retention, in days. */
 const DEFAULT_RETENTION_DAYS = 30;
 
-/** Below this, a short window means "new user", not "data being deleted". */
-const RISK_THRESHOLD_DAYS = 25;
+/**
+ * Warn this many days before the retention window fills. Below that, a short
+ * history means "new user", not "data being deleted".
+ */
+const RISK_MARGIN_DAYS = 5;
 
 /**
  * Disk we are willing to suggest someone spend on transcripts.
@@ -39,7 +42,7 @@ export async function detectPruning(
   } catch {
     // absent or malformed: the default is in force
   }
-  const unconfigured = cleanupPeriodDays === null || cleanupPeriodDays <= DEFAULT_RETENTION_DAYS;
+  const retentionDays = cleanupPeriodDays ?? DEFAULT_RETENTION_DAYS;
 
   // Largest horizon whose projected cost still fits the budget; never below the smallest.
   const affordable = HORIZONS.filter((d) => disk.bytesPerDay * d <= DISK_BUDGET_BYTES);
@@ -47,7 +50,7 @@ export async function detectPruning(
 
   return {
     cleanupPeriodDays,
-    atRisk: unconfigured && stats.elapsedDays >= RISK_THRESHOLD_DAYS,
+    atRisk: retentionDays <= DEFAULT_RETENTION_DAYS && stats.elapsedDays >= retentionDays - RISK_MARGIN_DAYS,
     suggestedDays,
     suggestedBytes: disk.bytesPerDay * suggestedDays,
     yearBytes: disk.bytesPerDay * 365,
