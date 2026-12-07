@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderTerminal, pct } from '../src/render-terminal.js';
+import { gb, renderTerminal, pct } from '../src/render-terminal.js';
 import type { SourceResult } from '../src/pipeline.js';
 import type { Disk, Pruning, Rhythm, Signals, Stats } from '../src/types.js';
 
@@ -65,12 +65,29 @@ test('shows the retention warning with a size-aware horizon, not a hardcoded yea
   assert.match(out, /26 MB\/day/, 'shows the measured growth rate');
 });
 
+test('names the configured cleanupPeriodDays instead of the default', () => {
+  const out = renderTerminal(result({ pruning: { ...risky, cleanupPeriodDays: 14 } }));
+  assert.match(out, /settings\.json deletes transcripts after 14 days/);
+  assert.doesNotMatch(out, /by default/);
+});
+
+test('says "by default" when cleanupPeriodDays is not set', () => {
+  assert.match(renderTerminal(result({ pruning: risky })), /~30 days by default/);
+});
+
 test('omits the retention warning when retention is configured', () => {
   assert.doesNotMatch(renderTerminal(result()), /cleanupPeriodDays/);
 });
 
 test('a source with no pruning advice gets no retention warning', () => {
   assert.doesNotMatch(renderTerminal(result({ pruning: null })), /cleanupPeriodDays/);
+});
+
+test('gb() picks the unit on the rounded value, so it never prints "1000 MB"', () => {
+  assert.equal(gb(999.4e6), '999 MB');
+  assert.equal(gb(999.5e6), '1.0 GB', 'the first byte count that rounds to 1000 MB');
+  assert.equal(gb(999.6e6), '1.0 GB');
+  assert.equal(gb(1e9), '1.0 GB');
 });
 
 test('never renders a project name, only counts and shares', () => {

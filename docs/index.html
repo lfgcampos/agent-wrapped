@@ -72,7 +72,7 @@
           "name": "Where does Claude Code store its transcripts and conversation history?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "In ~/.claude/projects, as JSONL files — one directory per project, one file per session. Your settings, including retention, live in ~/.claude/settings.json. Those are the only two paths agent-wrapped reads, both read-only."
+            "text": "In ~/.claude/projects, as JSONL files — one directory per project, one file per session. Your settings, including retention, live in ~/.claude/settings.json. Codex keeps its sessions in ~/.codex/sessions. Those are the only three paths agent-wrapped reads, all read-only."
           }
         },
         {
@@ -298,8 +298,8 @@
     <li><b>Zero runtime dependencies.</b> No third-party code to audit but this.</li>
     <li><b>About a thousand lines.</b> Read it and confirm both claims yourself.</li>
   </ul>
-  <p>It reads two paths, both read-only: <code>~/.claude/projects</code> and
-     <code>~/.claude/settings.json</code>. Your repository names are never rendered,
+  <p>It reads three paths, all read-only: <code>~/.claude/projects</code>,
+     <code>~/.claude/settings.json</code> and <code>~/.codex/sessions</code>. Your repository names are never rendered,
      never logged, and never written to <code>--json</code> — they are grouping keys,
      discarded before display. A screenshot is safe to post.</p>
 
@@ -352,6 +352,12 @@
     <dd>Write a self-contained page to <code>~/.agent-wrapped/card.html</code>, with a Save-as-image button that renders a shareable PNG in your browser.</dd>
     <dt>--json</dt>
     <dd>Raw stats, for your own charts.</dd>
+    <dt>--no-save</dt>
+    <dd>Skip writing this run's snapshot.</dd>
+    <dt>--version, -v</dt>
+    <dd>Print the version.</dd>
+    <dt>--help, -h</dt>
+    <dd>Print help.</dd>
   </dl>
   <p>Each full run saves a ~1&nbsp;KB snapshot and compares against the last one, so
      you can keep a year of history without keeping a year of transcripts.</p>
@@ -368,8 +374,9 @@
   <h3>Where does Claude Code store its transcripts and conversation history?</h3>
   <p>In <code>~/.claude/projects</code>, as JSONL files — one directory per project,
      one file per session. Your settings, including retention, live in
-     <code>~/.claude/settings.json</code>. Those are the only two paths agent-wrapped
-     reads, both read-only.</p>
+     <code>~/.claude/settings.json</code>. Codex keeps its sessions in
+     <code>~/.codex/sessions</code>. Those are the only three paths agent-wrapped
+     reads, all read-only.</p>
 
   <h3>How long does Claude Code keep transcripts?</h3>
   <p>About 30 days by default, after which older transcripts are deleted. The setting
