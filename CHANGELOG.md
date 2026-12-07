@@ -8,6 +8,7 @@ Each released version needs a section here — the release workflow reads it as 
 
 ### Fixed
 
+- **A short `cleanupPeriodDays` now gets the retention warning.** The warning waited for 25 days of history. With a value such as 7 or 14, Claude Code deletes transcripts before the history reaches 25 days. So the warning never showed. It now shows once the history is within 5 days of the configured value. When the value is 5 or lower, the warning shows with any history. With no setting it still starts at 25 days.
 - **`--since` rejects a date later than today.** A run with `--since 2030-01-01` printed "No activity since 2030-01-01.". That message hid a typo in the date. The run now prints the "Could not understand --since" message. Today's date is still accepted.
 - **A `--since` run gives no retention advice.** Its day count covered only the window. Its disk rate divided whole transcript files by the window's days. So the "days of history" warning, the suggested `cleanupPeriodDays` and the cost of a year were wrong. The card of a `--since` run has no retention warning. Its `--json` has `pruning` set to null. A full run still gives the advice.
 - **Tied models, skills and tools rank the same on every machine.** A tie used to break by the runtime's locale. Names that differ in case or accent, such as `Review` and `review`, could then change order between two people with identical usage. Ties now break by character code. That order puts the capital letters A to Z before the small letters, and puts accented letters after `z`.
