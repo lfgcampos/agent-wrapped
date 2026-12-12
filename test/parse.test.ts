@@ -48,6 +48,13 @@ test('deduplicates repeated message.id — one response can span several lines',
   assert.equal(records.length, 1);
 });
 
+test('a dropped message does not claim its id from a later real line', async () => {
+  const dropped = line({ type: 'assistant', timestamp: '2026-08-01T10:00:00.000Z', message: { id: 'm1', model: '<synthetic>', usage: { output_tokens: 0 } } });
+  const { records, signals } = await parseAll(await fixtureFile(dropped + assistant('m1')));
+  assert.equal(records.length, 1);
+  assert.equal(signals.sessionCalls['sess'], 1);
+});
+
 test('skips synthetic model entries', async () => {
   const contents =
     assistant('m1') +

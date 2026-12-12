@@ -143,10 +143,10 @@ async function parseFile(
     if (!usage) continue;
     const id: string | undefined = message.id ?? parsed.requestId;
     if (!id || seen.has(id)) continue;
-    seen.add(id);
-    counts.sessions.set(sessionId, (counts.sessions.get(sessionId) ?? 0) + 1);
     const model: string = message.model ?? '';
     if (!model || model === '<synthetic>') continue;
+    seen.add(id);
+    counts.sessions.set(sessionId, (counts.sessions.get(sessionId) ?? 0) + 1);
     out.push({
       id,
       ts: typeof parsed.timestamp === 'string' ? parsed.timestamp : '',
