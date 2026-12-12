@@ -56,8 +56,8 @@ function card(result: SourceResult): string {
     return `<h2>Battle scars</h2>${parts.join('')}`;
   })();
   const turnBlock = (() => {
-    if (signals.userMessages === 0) return '';
     const s = sessionStats(signals.sessionCalls);
+    if (signals.userMessages === 0 || s.count === 0) return '';
     return `<p class="sub">${(stats.calls / signals.userMessages).toFixed(1)} agent turns for every message you send &middot; ${s.count} sessions &middot; longest ${s.largest.toLocaleString('en-US')} turns</p>`;
   })();
 
