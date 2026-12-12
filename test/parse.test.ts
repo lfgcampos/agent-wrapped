@@ -48,6 +48,13 @@ test('deduplicates repeated message.id — one response can span several lines',
   assert.equal(records.length, 1);
 });
 
+test('a dropped message does not claim its id from a later real line', async () => {
+  const dropped = line({ type: 'assistant', timestamp: '2026-08-01T10:00:00.000Z', message: { id: 'm1', model: '<synthetic>', usage: { output_tokens: 0 } } });
+  const { records, signals } = await parseAll(await fixtureFile(dropped + assistant('m1')));
+  assert.equal(records.length, 1);
+  assert.equal(signals.sessionCalls['sess'], 1);
+});
+
 test('skips synthetic model entries', async () => {
   const contents =
     assistant('m1') +
@@ -76,10 +83,12 @@ test('still rejects when every transcript fails, so the source reports failed an
   });
   await assert.rejects(parseAll([gone('a.jsonl'), gone('b.jsonl')]), { code: 'ENOENT' });
 });
-test('rejects when a transcript fails and no other file holds a usage record', async () => {
+test('rejects only when every transcript fails: one readable transcript with no usage record resolves empty', async () => {
   const [good] = await fixtureFile(line({ type: 'user', uuid: 'u1', message: { content: 'hi' } }));
   const missing: TranscriptFile = { ...good!, path: join(tmpdir(), 'aw-missing-' + Date.now(), 'gone.jsonl') };
-  await assert.rejects(parseAll([missing, good!]), { code: 'ENOENT' });
+  const { records } = await parseAll([missing, good!]);
+  assert.equal(records.length, 0);
+  await assert.rejects(parseAll([missing]), { code: 'ENOENT' });
 });
 
 test('resolves empty for an empty file list, so a --since that skips every file is not a failure', async () => {
