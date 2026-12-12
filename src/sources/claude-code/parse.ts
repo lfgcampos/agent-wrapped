@@ -187,10 +187,9 @@ export async function parseAll(
       if (failures++ === 0) firstError = error;
     }
   }
-  // A failure with no record read from any file is a failed source, not an empty one:
-  // resolving empty would report it as a brand-new install. When records exist, the
-  // card renders from them. An empty file list has no failure and resolves empty.
-  if (failures > 0 && out.length === 0) throw firstError;
+  // Every file failed and none left a record: the source failed. Resolving empty
+  // would report it as a brand-new install. An empty file list resolves empty.
+  if (files.length > 0 && failures === files.length && out.length === 0) throw firstError;
   // Object.fromEntries defines each key as an own property, so `__proto__`
   // becomes a key like any other instead of setting the prototype.
   signals.toolCounts = Object.fromEntries(counts.tools);
