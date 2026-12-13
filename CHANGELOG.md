@@ -26,6 +26,7 @@ Each released version needs a section here — the release workflow reads it as 
 - **Claude Code tool names and session ids that match an `Object.prototype` member are now counted.** A tool or session id named `constructor` or `toString` used to get a count that was a string, not a number. A tool or session id named `__proto__` was not counted. Each name now counts like any other.
 - **The Claude Code session figures no longer count messages that have no real model.** A message with no model, or with the `<synthetic>` model, is not a call. It still added to its session. So the card's session count and longest session, and `sessionCalls` in `--json`, could be too high. A session with only such messages counted as a session. Those messages no longer count.
 - **The snapshot comparison no longer says "(unchanged)" when the previous value was 0.** A streak that went from 0 to 3 days read `3 days  (unchanged)`. It now reads `3 days  ↑ from 0 days`. Only equal values read "(unchanged)".
+- **The snapshot comparison says "1 day", not "1 days".** The streak row and the deleted-history warning printed "days" for a count of 1. The warning now also reads "1 day of history was deleted".
 
 ## [0.5.0]
 
