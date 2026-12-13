@@ -116,6 +116,14 @@ test('a delta leads with the current value, not the size of the change', () => {
   assert.doesNotMatch(out, /↑ 76 : 1/, 'must not lead with the delta size');
 });
 
+test('a previous value of 0 is compared, and only equal values are unchanged', () => {
+  const previous = { ...priorSnapshot, currentStreak: 0, longestStretchMs: rhythm.longestStretchMs };
+  const out = deltaBlock(renderTerminal(result({ delta: { previous, gapDays: 0 } })));
+  assert.match(out, /streak\s+4 days\s+↑ from 0 days/);
+  assert.doesNotMatch(out, /streak[^\n]*unchanged/);
+  assert.match(out, /stretch\s+4h 12m\s+\(unchanged\)/);
+});
+
 test('a gap between runs is reported as lost history', () => {
   const previous = {
     version: 1 as const, takenAt: '2026-05-01', firstDay: '2026-04-01', lastDay: '2026-05-01',
