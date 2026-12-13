@@ -147,6 +147,26 @@ test('counts a message id once when two lines share it', async () => {
   assert.equal(signals.sessionCalls['sess-abc'], 1);
 });
 
+// A usage message with no real model never becomes a record.
+const droppedLine = (id: string, model?: string) =>
+  JSON.stringify({
+    type: 'assistant', timestamp: '2026-08-01T10:00:00.000Z',
+    message: { id, model, usage: { output_tokens: 0 } },
+  }) + '\n';
+
+test('a transcript whose usage messages are all dropped adds no key to sessionCalls', async () => {
+  for (const model of ['<synthetic>', undefined]) {
+    const { signals } = await parseAll(await file(droppedLine('m1', model)));
+    assert.deepEqual(signals.sessionCalls, {}, `model ${model}`);
+  }
+});
+
+test('a dropped message does not add to the calls of its session', async () => {
+  const contents = withTools('m1', []) + droppedLine('m2', '<synthetic>') + withTools('m3', []);
+  const { signals } = await parseAll(await file(contents));
+  assert.equal(signals.sessionCalls['sess-abc'], 2);
+});
+
 // Names an Object.prototype member already holds. On a plain object `constructor`
 // and `toString` start from a function, and an assignment to `__proto__` is lost.
 const PROTOTYPE_NAMES = ['__proto__', 'constructor', 'toString', 'hasOwnProperty'];
