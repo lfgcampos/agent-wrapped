@@ -31,7 +31,7 @@ const signals: Signals = { toolCounts: {}, userMessages: 0, limitEvents: [], ove
 const result = (over: Partial<SourceResult> = {}): SourceResult => ({
   id: 'claude-code', label: 'Claude Code', unsupported: [],
   stats, rhythm, signals, disk, pruning,
-  previous: null, delta: null, savedTo: null, ...over,
+  previous: null, delta: null, savedTo: null, today: '2026-08-25', ...over,
 });
 
 test('produces a self-contained page with no external requests', () => {

@@ -139,7 +139,7 @@ test('--json keys by source id even when only one source was selected', async ()
   assert.equal(parsed.sources['claude-code'].stats.calls, good.result.stats.calls);
 });
 
-test('--json exposes unsupported on a successful source, and never id or savedTo', async () => {
+test('--json exposes unsupported on a successful source, and never id, savedTo or today', async () => {
   const good = await analyseSource(claudeCode, fixtureHome, { since: null, save: false, now: NOW });
   if (!good.ok) throw new Error('expected the claude-code fixture to succeed');
   const parsed = JSON.parse(renderJson([claudeCode], [good]));
@@ -149,6 +149,7 @@ test('--json exposes unsupported on a successful source, and never id or savedTo
     ['delta', 'disk', 'label', 'previous', 'pruning', 'rhythm', 'signals', 'stats', 'unsupported'].sort(),
   );
   assert.deepEqual(one.unsupported, good.result.unsupported);
+  assert.equal('today' in one, false);
 });
 
 test('--json nulls every declared-unsupported figure instead of emitting the computed zero', async () => {
