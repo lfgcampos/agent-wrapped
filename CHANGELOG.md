@@ -24,6 +24,7 @@ Each released version needs a section here — the release workflow reads it as 
 - **A `--since` run no longer opens a Codex rollout that is older than the window.** Codex discovery used to open the first line of every rollout, and to decompress a `.jsonl.zst` rollout, before the window filter dropped it. Discovery now checks the last-write time of each rollout first. It skips a rollout last written before the start of the cutoff local day without opening it. A `--since` run on a large Codex history opens fewer files. Its figures stay the same.
 - **Claude Code tool names and session ids that match an `Object.prototype` member are now counted.** A tool or session id named `constructor` or `toString` used to get a count that was a string, not a number. A tool or session id named `__proto__` was not counted. Each name now counts like any other.
 - **The Claude Code session figures no longer count messages that have no real model.** A message with no model, or with the `<synthetic>` model, is not a call. It still added to its session. So the card's session count and longest session, and `sessionCalls` in `--json`, could be too high. A session with only such messages counted as a session. Those messages no longer count.
+- **The snapshot comparison no longer says "(unchanged)" when the previous value was 0.** A streak that went from 0 to 3 days read `3 days  (unchanged)`. It now reads `3 days  ↑ from 0 days`. Only equal values read "(unchanged)".
 
 ## [0.5.0]
 
