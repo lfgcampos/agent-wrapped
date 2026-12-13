@@ -173,6 +173,13 @@ test('reports the longest unbroken stretch as a duration', () => {
   assert.match(renderHtml([result()]), /4h 12m at a stretch/);
 });
 
+test('leaves the turns line out when no session recorded a call, as the terminal card does', () => {
+  const turns = (sessionCalls: Record<string, number>) =>
+    renderHtml([result({ signals: { ...signals, userMessages: 5, sessionCalls } })]);
+  assert.match(turns({ a: 10 }), /agent turns for every message/);
+  assert.doesNotMatch(turns({}), /agent turns for every message/);
+});
+
 test('shows the retention warning with a size-aware horizon, not a hardcoded year', () => {
   // Mirrors the terminal renderer's equivalent test. The golden fixture can
   // never reach this block — it spans 3 days against a 25-day risk
