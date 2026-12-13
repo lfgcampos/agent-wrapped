@@ -39,7 +39,7 @@ const signals: Signals = { toolCounts: {}, userMessages: 0, limitEvents: [], ove
 const result = (over: Partial<SourceResult> = {}): SourceResult => ({
   id: 'claude-code', label: 'Claude Code', unsupported: [],
   stats, rhythm, signals, disk, pruning: safe,
-  previous: null, delta: null, savedTo: null, ...over,
+  previous: null, delta: null, savedTo: null, today: '2026-08-25', ...over,
 });
 
 test('leads with the read:write ratio', () => {
@@ -186,4 +186,16 @@ test('the delta omits rows an older snapshot has no value for', () => {
   const out = deltaBlock(renderTerminal(result({ delta: { previous: priorSnapshot, gapDays: 0 } })));
   assert.doesNotMatch(out, /top model/, 'no model row without a recorded model');
   assert.doesNotMatch(out, /stretch/, 'no stretch row without a recorded stretch');
+});
+
+test('days ago counts to the day of the run, not to the last day with activity', () => {
+  const previous = { ...priorSnapshot, takenAt: '2026-08-30' };
+  const out = renderTerminal(result({ today: '2026-09-09', delta: { previous, gapDays: 0 } }));
+  assert.match(out, /\(2026-08-30, 10 days ago\)/);
+});
+
+test('a snapshot from the day before is 1 day ago, not 1 days', () => {
+  const previous = { ...priorSnapshot, takenAt: '2026-08-24' };
+  const out = renderTerminal(result({ delta: { previous, gapDays: 0 } }));
+  assert.match(out, /\(2026-08-24, 1 day ago\)/);
 });

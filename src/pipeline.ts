@@ -19,6 +19,7 @@ export interface SourceResult {
   previous: Snapshot | null;
   delta: Delta | null;
   savedTo: string | null;
+  today: string;
 }
 
 export interface AnalyseOptions {
@@ -140,7 +141,7 @@ export async function analyseSource(
         id: source.id,
         label: source.label,
         unsupported: source.unsupported,
-        stats, rhythm, signals, disk, pruning, previous, delta, savedTo,
+        stats, rhythm, signals, disk, pruning, previous, delta, savedTo, today,
       },
     };
   } catch {

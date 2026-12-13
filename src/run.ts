@@ -203,7 +203,7 @@ function failureDetail(outcome: Failure): Record<string, unknown> {
  * can never produce, so it cannot be misread as one.
  */
 function redactUnsupported(result: SourceResult): Record<string, unknown> {
-  const { id, savedTo, ...rest } = result;
+  const { id, savedTo, today, ...rest } = result;
   const omits = (field: Unsupported) => rest.unsupported.includes(field);
   // Spread first and override after: overriding a key that already exists
   // leaves it in its original position, so the payload's key order does not
@@ -235,7 +235,8 @@ function redactUnsupported(result: SourceResult): Record<string, unknown> {
  * well-formed, complete-looking object with no way to tell that a source
  * silently produced nothing. `id` is left out of each value since it is
  * already the key, and `savedTo` is left out entirely since it is a local
- * filesystem path that no chart needs. Every figure a source declared
+ * filesystem path that no chart needs. `today` is also left out, because it is
+ * the day of the run and not a figure. Every figure a source declared
  * unsupported is nulled rather than emitted as the zero the generic pipeline
  * computed for it — see `redactUnsupported` above.
  */

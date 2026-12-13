@@ -172,9 +172,9 @@ export function renderTerminal(result: SourceResult): string {
 
   if (delta) {
     const p = delta.previous;
-    const daysApart = Math.max(0, Math.round((Date.parse(stats.lastDay) - Date.parse(p.takenAt)) / 86_400_000));
+    const daysApart = Math.max(0, Math.round((Date.parse(result.today) - Date.parse(p.takenAt)) / 86_400_000));
     lines.push('');
-    lines.push(`  SINCE YOUR LAST SNAPSHOT   (${p.takenAt}, ${daysApart} days ago)`);
+    lines.push(`  SINCE YOUR LAST SNAPSHOT   (${p.takenAt}, ${daysApart} day${daysApart === 1 ? '' : 's'} ago)`);
     lines.push(`     ratio     ${arrow(stats.readWriteRatio, p.readWriteRatio, (n) => `${Math.round(n)} : 1`)}`);
     lines.push(`     written   ${arrow(stats.written, p.written, (n) => `${(n / 1e6).toFixed(1)}M`)}`);
     lines.push(`     streak    ${arrow(rhythm.currentStreak, p.currentStreak, (n) => `${Math.round(n)} days`)}`);
