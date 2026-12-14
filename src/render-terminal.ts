@@ -60,6 +60,10 @@ function sparkline(hours: number[]): string {
   return hours.map((n) => SPARK[Math.min(7, Math.round((n / max) * 7))]).join('');
 }
 
+function days(n: number): string {
+  return `${n} ${n === 1 ? 'day' : 'days'}`;
+}
+
 /** Whole minutes: a stretch measured to the second implies a precision it lacks. */
 export function duration(ms: number): string {
   const minutes = Math.round(ms / 60_000);
@@ -174,10 +178,10 @@ export function renderTerminal(result: SourceResult): string {
     const p = delta.previous;
     const daysApart = Math.max(0, Math.round((Date.parse(result.today) - Date.parse(p.takenAt)) / 86_400_000));
     lines.push('');
-    lines.push(`  SINCE YOUR LAST SNAPSHOT   (${p.takenAt}, ${daysApart} day${daysApart === 1 ? '' : 's'} ago)`);
+    lines.push(`  SINCE YOUR LAST SNAPSHOT   (${p.takenAt}, ${days(daysApart)} ago)`);
     lines.push(`     ratio     ${arrow(stats.readWriteRatio, p.readWriteRatio, (n) => `${Math.round(n)} : 1`)}`);
     lines.push(`     written   ${arrow(stats.written, p.written, (n) => `${(n / 1e6).toFixed(1)}M`)}`);
-    lines.push(`     streak    ${arrow(rhythm.currentStreak, p.currentStreak, (n) => `${Math.round(n)} days`)}`);
+    lines.push(`     streak    ${arrow(rhythm.currentStreak, p.currentStreak, (n) => days(Math.round(n)))}`);
     // Omitted rather than faked when the previous snapshot predates the field.
     if (p.longestStretchMs !== undefined) {
       lines.push(`     stretch   ${arrow(rhythm.longestStretchMs, p.longestStretchMs, duration)}`);
@@ -190,7 +194,7 @@ export function renderTerminal(result: SourceResult): string {
     }
     if (delta.gapDays > 0) {
       lines.push('');
-      lines.push(`     ⚠  ${delta.gapDays} days of history were deleted between these two runs.`);
+      lines.push(`     ⚠  ${days(delta.gapDays)} of history ${delta.gapDays === 1 ? 'was' : 'were'} deleted between these two runs.`);
       lines.push('        Run more often than your retention window to keep the record whole.');
     }
   }

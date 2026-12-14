@@ -207,3 +207,10 @@ test('a snapshot from the day before is 1 day ago, not 1 days', () => {
   const out = renderTerminal(result({ delta: { previous, gapDays: 0 } }));
   assert.match(out, /\(2026-08-24, 1 day ago\)/);
 });
+
+test('the streak row and the gap warning say 1 day for a count of 1', () => {
+  const previous = { ...priorSnapshot, currentStreak: 1 };
+  const out = deltaBlock(renderTerminal(result({ delta: { previous, gapDays: 1 } })));
+  assert.match(out, /streak\s+4 days\s+↑ from 1 day\n/);
+  assert.match(out, /1 day of history was deleted/);
+});

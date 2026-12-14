@@ -31,7 +31,7 @@
   SINCE YOUR LAST SNAPSHOT   (2026-07-15, 17 days ago)
      ratio     85 : 1  ↑ from 60 : 1
      written   1.2M  ↑ from 0.4M
-     streak    1 days  (unchanged)
+     streak    1 day  (unchanged)
 
   ⚠  27 days of history · 0 MB on disk (0 MB/day)
      Claude Code deletes transcripts after ~30 days by default,
