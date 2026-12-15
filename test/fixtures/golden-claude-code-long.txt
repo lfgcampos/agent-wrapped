@@ -26,7 +26,7 @@
   1.0 agent turns for every message you send · 3 sessions, longest 1 turns
 
   BATTLE SCARS
-     1   times you hit the usage limit, across 1 week
+     1   time you hit the usage limit, across 1 week
 
   SINCE YOUR LAST SNAPSHOT   (2026-07-15, 17 days ago)
      ratio     85 : 1  ↑ from 60 : 1

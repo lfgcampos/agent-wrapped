@@ -165,11 +165,11 @@ export function renderTerminal(result: SourceResult): string {
       lines.push('  BATTLE SCARS');
       if (signals.limitEvents.length > 0) {
         lines.push(
-          `  ${String(signals.limitEvents.length).padStart(4)}   times you hit the usage limit, across ${weeks} week${weeks === 1 ? '' : 's'}`,
+          `  ${String(signals.limitEvents.length).padStart(4)}   ${signals.limitEvents.length === 1 ? 'time' : 'times'} you hit the usage limit, across ${weeks} week${weeks === 1 ? '' : 's'}`,
         );
       }
       if (signals.overloads > 0) {
-        lines.push(`  ${String(signals.overloads).padStart(4)}   times the server was overloaded on you`);
+        lines.push(`  ${String(signals.overloads).padStart(4)}   ${signals.overloads === 1 ? 'time' : 'times'} the server was overloaded on you`);
       }
     }
   }

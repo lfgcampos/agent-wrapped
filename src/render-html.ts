@@ -51,8 +51,8 @@ function card(result: SourceResult): string {
     if (omits('limitEvents')) return '';
     if (signals.limitEvents.length === 0 && signals.overloads === 0) return '';
     const parts: string[] = [];
-    if (signals.limitEvents.length > 0) parts.push(`<div class="stat"><b>${signals.limitEvents.length}</b><span>times you hit the usage limit</span></div>`);
-    if (signals.overloads > 0) parts.push(`<div class="stat"><b>${signals.overloads}</b><span>times the server was overloaded on you</span></div>`);
+    if (signals.limitEvents.length > 0) parts.push(`<div class="stat"><b>${signals.limitEvents.length}</b><span>${signals.limitEvents.length === 1 ? 'time' : 'times'} you hit the usage limit</span></div>`);
+    if (signals.overloads > 0) parts.push(`<div class="stat"><b>${signals.overloads}</b><span>${signals.overloads === 1 ? 'time' : 'times'} the server was overloaded on you</span></div>`);
     return `<h2>Battle scars</h2>${parts.join('')}`;
   })();
   const turnBlock = (() => {
