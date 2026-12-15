@@ -23,7 +23,7 @@
   ██████████████  67%  Bash
   ███████░░░░░░░  33%  Read
 
-  1.0 agent turns for every message you send · 3 sessions, longest 1 turns
+  1.0 agent turns for every message you send · 3 sessions, longest 1 turn
 
   BATTLE SCARS
      1   times you hit the usage limit, across 1 week

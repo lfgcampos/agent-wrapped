@@ -180,6 +180,13 @@ test('leaves the turns line out when no session recorded a call, as the terminal
   assert.doesNotMatch(turns({}), /agent turns for every message/);
 });
 
+test('the turns line uses "session" and "turn" for 1 and the plural nouns otherwise', () => {
+  const line = (sessionCalls: Record<string, number>) =>
+    renderHtml([result({ signals: { ...signals, userMessages: 5, sessionCalls } })]);
+  assert.match(line({ a: 1 }), /1 session &middot; longest 1 turn</);
+  assert.match(line({ a: 2, b: 2 }), /2 sessions &middot; longest 2 turns</);
+});
+
 test('shows the retention warning with a size-aware horizon, not a hardcoded year', () => {
   // Mirrors the terminal renderer's equivalent test. The golden fixture can
   // never reach this block — it spans 3 days against a 25-day risk

@@ -149,7 +149,7 @@ export function renderTerminal(result: SourceResult): string {
       lines.push('');
       lines.push(
         `  ${(stats.calls / signals.userMessages).toFixed(1)} agent turns for every message you send` +
-          ` · ${sessions.count} sessions, longest ${sessions.largest.toLocaleString('en-US')} turns`,
+          ` · ${sessions.count} ${sessions.count === 1 ? 'session' : 'sessions'}, longest ${sessions.largest.toLocaleString('en-US')} ${sessions.largest === 1 ? 'turn' : 'turns'}`,
       );
     }
 
