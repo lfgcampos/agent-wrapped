@@ -206,6 +206,18 @@ test('says "1 day", not "1 days", for a one-day retention', () => {
   assert.match(terminalWarning(r), /after 1 day,/);
 });
 
+test('says "1 day of history", not "1 days", for a one-day history, and "days" for any other count', () => {
+  const short = { pruning: { ...pruning, cleanupPeriodDays: 5 } };
+  const one = result({ ...short, stats: { ...stats, elapsedDays: 1 } });
+  assert.match(htmlWarning(one), /1 day of history/);
+  assert.match(terminalWarning(one), /1 day of history/);
+  for (const n of [0, 2]) {
+    const r = result({ ...short, stats: { ...stats, elapsedDays: n } });
+    assert.match(htmlWarning(r), new RegExp(`${n} days of history`));
+    assert.match(terminalWarning(r), new RegExp(`${n} days of history`));
+  }
+});
+
 test('names a cleanupPeriodDays of 0 as set, never "after 0 days"', () => {
   const r = result({ pruning: { ...pruning, cleanupPeriodDays: 0 } });
   for (const warning of [htmlWarning(r), terminalWarning(r)]) {
