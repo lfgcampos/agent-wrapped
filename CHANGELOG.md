@@ -12,6 +12,7 @@ Each released version needs a section here — the release workflow reads it as 
 
 ### Fixed
 
+- **The "SINCE YOUR LAST SNAPSHOT" block no longer prints an arrow between two figures that read the same.** It compared the raw values and printed the rounded ones. So 1.51M against 1.52M written read `1.5M  ↑ from 1.5M`. A row now reads `(unchanged)` when both printed figures are the same text. A row whose printed figures differ still shows its arrow.
 - **"Days ago" on the "SINCE YOUR LAST SNAPSHOT" line now counts to today.** It counted to the last day with activity. With no work since the snapshot, it read `0 days ago`. One day now reads `1 day ago`.
 - **A `--since` run is no longer compared to the last snapshot.** A snapshot always holds full history, so the card set a window total beside a full-history total, and it could warn that days of history were deleted when nothing was. The card of a `--since` run has no "SINCE YOUR LAST SNAPSHOT" block, and its `--json` has `previous` and `delta` set to null. A full run still shows the comparison.
 - **A short `cleanupPeriodDays` now gets the retention warning.** The warning waited for 25 days of history. With a value such as 7 or 14, Claude Code deletes transcripts before the history reaches 25 days. So the warning never showed. It now shows once the history is within 5 days of the configured value. When the value is 5 or lower, the warning shows with any history. With no setting it still starts at 25 days.
