@@ -44,7 +44,11 @@ export interface Source {
    * that ignores the argument stays correct.
    */
   discover(root: string, minMtime?: number): Promise<TranscriptFile[]>;
-  parse(files: TranscriptFile[]): Promise<{ records: UsageRecord[]; signals: Signals }>;
+  /**
+   * With `cutoff` (a local day), every figure counts only lines stamped on or
+   * after that day: a transcript written inside the window still holds older lines.
+   */
+  parse(files: TranscriptFile[], cutoff?: string): Promise<{ records: UsageRecord[]; signals: Signals }>;
   /**
    * Pruning advice, for an agent that deletes history on a schedule.
    * Omitted entirely by sources that do not prune.
