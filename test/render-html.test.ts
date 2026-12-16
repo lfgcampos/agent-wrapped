@@ -47,6 +47,24 @@ test('carries the headline ratio and the skill denominator', () => {
   assert.match(html, /27%/);
 });
 
+const scars = (n: number): Signals => ({
+  ...signals,
+  limitEvents: new Array(n).fill({ day: '2026-03-02', kind: 'session', resets: '5pm' }),
+  overloads: n,
+});
+
+test('battle scars say "time" beside a count of 1', () => {
+  const html = renderHtml([result({ signals: scars(1) })]);
+  assert.match(html, /<b>1<\/b><span>time you hit the usage limit<\/span>/);
+  assert.match(html, /<b>1<\/b><span>time the server was overloaded on you<\/span>/);
+});
+
+test('battle scars say "times" beside a count of 2', () => {
+  const html = renderHtml([result({ signals: scars(2) })]);
+  assert.match(html, /<b>2<\/b><span>times you hit the usage limit<\/span>/);
+  assert.match(html, /<b>2<\/b><span>times the server was overloaded on you<\/span>/);
+});
+
 test('escapes skill names rather than interpolating them raw', () => {
   const hostile = { ...stats, topSkills: [{ skill: '<img onerror=x>', written: 1, share: 1 }] };
   assert.doesNotMatch(renderHtml([result({ stats: hostile })]), /<img/);
