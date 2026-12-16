@@ -99,14 +99,14 @@ export async function analyseSource(
     }
     if (minMtime !== undefined) files = files.filter((f) => f.mtime >= minMtime);
 
-    let { records, signals } = await source.parse(files);
-    if (opts.since) {
-      const cutoff = localDay(opts.since.toISOString());
+    const cutoff = opts.since ? localDay(opts.since.toISOString()) : undefined;
+    let { records, signals } = await source.parse(files, cutoff);
+    if (cutoff !== undefined) {
       records = records.filter((r) => localDay(r.ts) >= cutoff);
       if (records.length === 0) return { ok: false, reason: 'empty-window', cutoff };
-      // A file written inside the window still holds its older lines, so its
-      // limit events need the same cutoff day. Tool counts and turns carry no
-      // day, so they still cover every line of each file that was read.
+      // A file written inside the window still holds its older lines. The
+      // parser applies the cutoff to tool counts, turns, overloads and session
+      // calls; the limit events are cut here.
       signals = { ...signals, limitEvents: signals.limitEvents.filter((e) => e.day >= cutoff) };
     } else if (records.length === 0) {
       return { ok: false, reason: 'no-records', files: files.length };
