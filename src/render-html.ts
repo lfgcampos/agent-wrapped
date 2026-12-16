@@ -58,7 +58,7 @@ function card(result: SourceResult): string {
   const turnBlock = (() => {
     const s = sessionStats(signals.sessionCalls);
     if (signals.userMessages === 0 || s.count === 0) return '';
-    return `<p class="sub">${(stats.calls / signals.userMessages).toFixed(1)} agent turns for every message you send &middot; ${s.count} sessions &middot; longest ${s.largest.toLocaleString('en-US')} turns</p>`;
+    return `<p class="sub">${(stats.calls / signals.userMessages).toFixed(1)} agent turns for every message you send &middot; ${s.count} ${s.count === 1 ? 'session' : 'sessions'} &middot; longest ${s.largest.toLocaleString('en-US')} ${s.largest === 1 ? 'turn' : 'turns'}</p>`;
   })();
 
   const rows = stats.topSkills

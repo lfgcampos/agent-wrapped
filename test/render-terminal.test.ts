@@ -173,6 +173,13 @@ test('a single-model user is not told about a choice they did not make', () => {
   assert.doesNotMatch(out, /of 1 models/);
 });
 
+test('the turns line uses "session" and "turn" for 1 and the plural nouns otherwise', () => {
+  const line = (sessionCalls: Record<string, number>) =>
+    renderTerminal(result({ signals: { ...signals, userMessages: 5, sessionCalls } }));
+  assert.match(line({ a: 1 }), /1 session, longest 1 turn\n/);
+  assert.match(line({ a: 2, b: 2 }), /2 sessions, longest 2 turns\n/);
+});
+
 test('reports the longest unbroken stretch as a duration', () => {
   assert.match(renderTerminal(result()), /4h 12m at a stretch/);
 });
