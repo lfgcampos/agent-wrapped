@@ -226,8 +226,11 @@ export function renderHtml(results: SourceResult[]): string {
       const link = document.createElement('a');
       link.href = url;
       link.download = 'agent-wrapped.png';
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+      // Some browsers read the URL after click() returns.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       button.textContent = 'Saved';
       setTimeout(() => { button.textContent = 'Save as image'; }, 1800);
     }, 'image/png');

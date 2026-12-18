@@ -291,3 +291,30 @@ test('the HTML card and the terminal card print the same disk figures', () => {
 test('a source with no pruning advice gets no retention warning', () => {
   assert.doesNotMatch(renderHtml([result({ pruning: null })]), /cleanupPeriodDays/);
 });
+
+test('"Save as image" revokes the object URL in a later task, not right after click()', () => {
+  const script = renderHtml([result()]).match(/<script>(.*)<\/script>/s)![1]!;
+
+  const log: string[] = [];
+  const later: (() => void)[] = [];
+  let press = () => {};
+  const context = { fillRect() {}, fillText() {} };
+  const elements: Record<string, unknown> = {
+    share: { textContent: '', addEventListener: (_: string, listener: () => void) => { press = listener; } },
+    sheet: { getContext: () => context, toBlob: (done: (blob: object) => void) => done({}) },
+  };
+  const document = {
+    getElementById: (id: string) => elements[id],
+    createElement: () => ({ click: () => log.push('click'), remove: () => log.push('remove') }),
+    body: { appendChild: () => log.push('append') },
+  };
+  const URL = { createObjectURL: () => 'blob:x', revokeObjectURL: () => log.push('revoke') };
+  const setTimeout = (callback: () => void) => later.push(callback);
+
+  new Function('document', 'URL', 'setTimeout', script)(document, URL, setTimeout);
+  press();
+  assert.deepEqual(log, ['append', 'click', 'remove']);
+
+  later.forEach((callback) => callback());
+  assert.deepEqual(log, ['append', 'click', 'remove', 'revoke']);
+});
