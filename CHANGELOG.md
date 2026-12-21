@@ -12,6 +12,7 @@ Each released version needs a section here — the release workflow reads it as 
 
 ### Fixed
 
+- **A server overload that a transcript repeats is counted once.** A resumed session can duplicate whole transcripts. Tool calls, human turns and usage-limit events were already counted once. An overload line was counted each time. So the "server overloaded" figure of the battle scars and `signals.overloads` in `--json` were too high. Overload lines that share a `uuid` now count once, across all files. A line without a `uuid` still counts each time.
 - **"Save as image" no longer revokes the image's URL right after the click.** Some browsers start a download later than the click. In those browsers the PNG could be missing or empty, while the button said "Saved". The page now adds the download link to the document for the click. It revokes the URL 1 second later.
 - **The turns line says "1 session" and "longest 1 turn".** Both cards printed the plural nouns for a count of 1, such as "3 sessions · longest 1 turns". A count of 1 now gets the singular noun. Other counts are unchanged.
 - **"Days ago" on the "SINCE YOUR LAST SNAPSHOT" line now counts to today.** It counted to the last day with activity. With no work since the snapshot, it read `0 days ago`. One day now reads `1 day ago`.
