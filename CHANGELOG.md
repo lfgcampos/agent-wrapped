@@ -144,7 +144,8 @@ Initial release.
 - Snapshots: each full run saves a ~1 KB summary to `~/.agent-wrapped/snapshots/` and compares against the previous one, so you can keep a year of history without keeping a year of transcripts.
 - A size-aware retention warning that measures your own growth rate rather than telling everyone to keep a year of transcripts.
 
-[Unreleased]: https://github.com/lfgcampos/agent-wrapped/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/lfgcampos/agent-wrapped/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/lfgcampos/agent-wrapped/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/lfgcampos/agent-wrapped/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/lfgcampos/agent-wrapped/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/lfgcampos/agent-wrapped/compare/v0.1.2...v0.2.0
