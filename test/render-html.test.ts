@@ -47,6 +47,24 @@ test('carries the headline ratio and the skill denominator', () => {
   assert.match(html, /27%/);
 });
 
+const scars = (n: number): Signals => ({
+  ...signals,
+  limitEvents: new Array(n).fill({ day: '2026-03-02', kind: 'session', resets: '5pm' }),
+  overloads: n,
+});
+
+test('battle scars say "time" beside a count of 1', () => {
+  const html = renderHtml([result({ signals: scars(1) })]);
+  assert.match(html, /<b>1<\/b><span>time you hit the usage limit<\/span>/);
+  assert.match(html, /<b>1<\/b><span>time the server was overloaded on you<\/span>/);
+});
+
+test('battle scars say "times" beside a count of 2', () => {
+  const html = renderHtml([result({ signals: scars(2) })]);
+  assert.match(html, /<b>2<\/b><span>times you hit the usage limit<\/span>/);
+  assert.match(html, /<b>2<\/b><span>times the server was overloaded on you<\/span>/);
+});
+
 test('escapes skill names rather than interpolating them raw', () => {
   const hostile = { ...stats, topSkills: [{ skill: '<img onerror=x>', written: 1, share: 1 }] };
   assert.doesNotMatch(renderHtml([result({ stats: hostile })]), /<img/);
@@ -180,6 +198,13 @@ test('leaves the turns line out when no session recorded a call, as the terminal
   assert.doesNotMatch(turns({}), /agent turns for every message/);
 });
 
+test('the turns line uses "session" and "turn" for 1 and the plural nouns otherwise', () => {
+  const line = (sessionCalls: Record<string, number>) =>
+    renderHtml([result({ signals: { ...signals, userMessages: 5, sessionCalls } })]);
+  assert.match(line({ a: 1 }), /1 session &middot; longest 1 turn</);
+  assert.match(line({ a: 2, b: 2 }), /2 sessions &middot; longest 2 turns</);
+});
+
 test('shows the retention warning with a size-aware horizon, not a hardcoded year', () => {
   // Mirrors the terminal renderer's equivalent test. The golden fixture can
   // never reach this block — it spans 3 days against a 25-day risk
@@ -265,4 +290,31 @@ test('the HTML card and the terminal card print the same disk figures', () => {
 
 test('a source with no pruning advice gets no retention warning', () => {
   assert.doesNotMatch(renderHtml([result({ pruning: null })]), /cleanupPeriodDays/);
+});
+
+test('"Save as image" revokes the object URL in a later task, not right after click()', () => {
+  const script = renderHtml([result()]).match(/<script>(.*)<\/script>/s)![1]!;
+
+  const log: string[] = [];
+  const later: (() => void)[] = [];
+  let press = () => {};
+  const context = { fillRect() {}, fillText() {} };
+  const elements: Record<string, unknown> = {
+    share: { textContent: '', addEventListener: (_: string, listener: () => void) => { press = listener; } },
+    sheet: { getContext: () => context, toBlob: (done: (blob: object) => void) => done({}) },
+  };
+  const document = {
+    getElementById: (id: string) => elements[id],
+    createElement: () => ({ click: () => log.push('click'), remove: () => log.push('remove') }),
+    body: { appendChild: () => log.push('append') },
+  };
+  const URL = { createObjectURL: () => 'blob:x', revokeObjectURL: () => log.push('revoke') };
+  const setTimeout = (callback: () => void) => later.push(callback);
+
+  new Function('document', 'URL', 'setTimeout', script)(document, URL, setTimeout);
+  press();
+  assert.deepEqual(log, ['append', 'click', 'remove']);
+
+  later.forEach((callback) => callback());
+  assert.deepEqual(log, ['append', 'click', 'remove', 'revoke']);
 });
