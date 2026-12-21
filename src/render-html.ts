@@ -51,14 +51,14 @@ function card(result: SourceResult): string {
     if (omits('limitEvents')) return '';
     if (signals.limitEvents.length === 0 && signals.overloads === 0) return '';
     const parts: string[] = [];
-    if (signals.limitEvents.length > 0) parts.push(`<div class="stat"><b>${signals.limitEvents.length}</b><span>times you hit the usage limit</span></div>`);
-    if (signals.overloads > 0) parts.push(`<div class="stat"><b>${signals.overloads}</b><span>times the server was overloaded on you</span></div>`);
+    if (signals.limitEvents.length > 0) parts.push(`<div class="stat"><b>${signals.limitEvents.length}</b><span>${signals.limitEvents.length === 1 ? 'time' : 'times'} you hit the usage limit</span></div>`);
+    if (signals.overloads > 0) parts.push(`<div class="stat"><b>${signals.overloads}</b><span>${signals.overloads === 1 ? 'time' : 'times'} the server was overloaded on you</span></div>`);
     return `<h2>Battle scars</h2>${parts.join('')}`;
   })();
   const turnBlock = (() => {
     const s = sessionStats(signals.sessionCalls);
     if (signals.userMessages === 0 || s.count === 0) return '';
-    return `<p class="sub">${(stats.calls / signals.userMessages).toFixed(1)} agent turns for every message you send &middot; ${s.count} sessions &middot; longest ${s.largest.toLocaleString('en-US')} turns</p>`;
+    return `<p class="sub">${(stats.calls / signals.userMessages).toFixed(1)} agent turns for every message you send &middot; ${s.count} ${s.count === 1 ? 'session' : 'sessions'} &middot; longest ${s.largest.toLocaleString('en-US')} ${s.largest === 1 ? 'turn' : 'turns'}</p>`;
   })();
 
   const rows = stats.topSkills
@@ -226,8 +226,11 @@ export function renderHtml(results: SourceResult[]): string {
       const link = document.createElement('a');
       link.href = url;
       link.download = 'agent-wrapped.png';
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+      // Some browsers read the URL after click() returns.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       button.textContent = 'Saved';
       setTimeout(() => { button.textContent = 'Save as image'; }, 1800);
     }, 'image/png');

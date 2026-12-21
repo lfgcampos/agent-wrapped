@@ -137,6 +137,29 @@ test('counts server overloads separately from limits', async () => {
   assert.equal(signals.limitEvents.length, 0);
 });
 
+const overloadLine = (uuid?: string) =>
+  JSON.stringify({ type: 'assistant', ...(uuid ? { uuid } : {}), isApiErrorMessage: true, timestamp: '2026-08-05T10:00:00.000Z', message: { content: [{ type: 'text', text: 'API Error: 529 Overloaded. This is a server-side issue' }] } }) + '\n';
+
+test('counts an overload line once when one file repeats its uuid', async () => {
+  const { signals } = await parseAll(await file(overloadLine('o1') + overloadLine('o1')));
+  assert.equal(signals.overloads, 1);
+});
+
+test('counts an overload line once when two files hold its uuid', async () => {
+  const { signals } = await parseAll([...(await file(overloadLine('o1'))), ...(await file(overloadLine('o1')))]);
+  assert.equal(signals.overloads, 1);
+});
+
+test('counts overload lines with different uuids separately', async () => {
+  const { signals } = await parseAll(await file(overloadLine('o1') + overloadLine('o2')));
+  assert.equal(signals.overloads, 2);
+});
+
+test('counts overload lines without a uuid separately', async () => {
+  const { signals } = await parseAll(await file(overloadLine() + overloadLine()));
+  assert.equal(signals.overloads, 2);
+});
+
 test('tracks calls per session', async () => {
   const { signals } = await parseAll(await file(withTools('m1', []) + withTools('m2', [])));
   assert.equal(signals.sessionCalls['sess-abc'], 2);

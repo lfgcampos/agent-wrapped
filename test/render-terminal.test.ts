@@ -52,6 +52,24 @@ test('states the denominator next to the skill percentages', () => {
   assert.match(renderTerminal(result()), /27% of all work/);
 });
 
+const scars = (n: number): Signals => ({
+  ...signals,
+  limitEvents: new Array(n).fill({ day: '2026-03-02', kind: 'session', resets: '5pm' }),
+  overloads: n,
+});
+
+test('battle scars say "1 time" for a count of 1', () => {
+  const out = renderTerminal(result({ signals: scars(1) }));
+  assert.match(out, / 1 {3}time you hit the usage limit/);
+  assert.match(out, / 1 {3}time the server was overloaded on you/);
+});
+
+test('battle scars say "times" for a count of 2', () => {
+  const out = renderTerminal(result({ signals: scars(2) }));
+  assert.match(out, / 2 {3}times you hit the usage limit/);
+  assert.match(out, / 2 {3}times the server was overloaded on you/);
+});
+
 test('pairs subagent call share with subagent written share', () => {
   const out = renderTerminal(result());
   assert.match(out, /42%/);
@@ -153,6 +171,13 @@ test('a single-model user is not told about a choice they did not make', () => {
   const out = renderTerminal(result({ stats: { ...stats, models: [{ model: 'Opus 5', written: 100, share: 1 }] } }));
   assert.match(out, /the only model you used/);
   assert.doesNotMatch(out, /of 1 models/);
+});
+
+test('the turns line uses "session" and "turn" for 1 and the plural nouns otherwise', () => {
+  const line = (sessionCalls: Record<string, number>) =>
+    renderTerminal(result({ signals: { ...signals, userMessages: 5, sessionCalls } }));
+  assert.match(line({ a: 1 }), /1 session, longest 1 turn\n/);
+  assert.match(line({ a: 2, b: 2 }), /2 sessions, longest 2 turns\n/);
 });
 
 test('reports the longest unbroken stretch as a duration', () => {
