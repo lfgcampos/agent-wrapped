@@ -8,6 +8,7 @@ Each released version needs a section here — the release workflow reads it as 
 
 ### Changed
 
+- **A model id the card does not recognise now reads "other model".** A company proxy name or a Bedrock ARN used to print as it was, so it could reach the share card and from there a public issue. Ids that name a Claude model, such as `claude-opus-5` or a Bedrock id that holds one, are unchanged.
 - **Breaking, small: a `--since` run prints `"disk": null` in `--json`.** The run divided the whole size of each kept file by the window's active days. Those files also hold history from before the window. So `bytesPerDay` was too high. A full run is unchanged.
 
 ### Fixed

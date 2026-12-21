@@ -34,14 +34,18 @@ export function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** What the cards show for a model id that is not recognised. */
+export const OTHER_MODEL = 'other model';
+
 /**
  * Model id as a person would say it: "claude-sonnet-4-5-20250929" -> "Sonnet 4.5".
  *
  * Two naming eras are in play and they order the parts oppositely
  * ("claude-3-5-haiku-..." against "claude-haiku-4-5-..."), so the family is
  * read as the first non-numeric segment rather than by position. An id that
- * does not parse is returned untouched — a wrong model name is worse than a
- * raw one, and Bedrock, Vertex and future families all arrive through here.
+ * does not parse is shown as OTHER_MODEL: a raw id can be a company proxy
+ * name or a Bedrock ARN, and this text reaches the share card and from there
+ * a public issue. Bedrock, Vertex and future Claude families still parse.
  */
 export function displayModel(raw: string): string {
   if (!raw) return '';
@@ -50,14 +54,14 @@ export function displayModel(raw: string): string {
   let id = vendor === -1 ? raw : raw.slice(vendor + 'anthropic.'.length);
   // "[1m]" is a context-window tier of the same model, not a different one.
   id = id.replace(/\[[^\]]*\]$/, '').replace(/-v\d+:\d+$/, '');
-  if (!id.startsWith('claude-')) return raw;
+  if (!id.startsWith('claude-')) return OTHER_MODEL;
 
   const segments = id
     .slice('claude-'.length)
     .split('-')
     .filter((part) => part && !/^\d{8}$/.test(part));
   const family = segments.find((part) => !/^\d+$/.test(part));
-  if (!family) return raw;
+  if (!family) return OTHER_MODEL;
 
   const version = segments.filter((part) => /^\d+$/.test(part)).join('.');
   const name = family.charAt(0).toUpperCase() + family.slice(1).toLowerCase();
