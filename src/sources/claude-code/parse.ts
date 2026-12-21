@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { basename, sep } from 'node:path';
 import type { LimitEvent, Signals, TranscriptFile, UsageRecord } from '../../types.js';
-import { localDay } from '../../stats.js';
+import { localDay, onOrAfter } from '../../stats.js';
 
 function num(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -82,6 +82,7 @@ async function parseFile(
   userUuids: Set<string>,
   overloadUuids: Set<string>,
   counts: { tools: Map<string, number>; sessions: Map<string, number> },
+  cutoff: string | undefined,
 ): Promise<void> {
   const sessionId = sessionIdOf(file);
   const stream = createReadStream(file.path, { encoding: 'utf8' });
@@ -116,7 +117,11 @@ async function parseFile(
           limitKeys.add(key);
           signals.limitEvents.push({ day, kind, resets: m[2]! } as LimitEvent);
         }
-      } else if (/overloaded/i.test(text) && firstSighting(overloadUuids, parsed.uuid)) {
+      } else if (
+        /overloaded/i.test(text) &&
+        onOrAfter(parsed.timestamp ?? '', cutoff) &&
+        firstSighting(overloadUuids, parsed.uuid)
+      ) {
         signals.overloads++;
       }
       continue;
@@ -125,7 +130,12 @@ async function parseFile(
     if (parsed?.type === 'user') {
       // Every tool result is also a "user" line. Only lines carrying actual
       // prose are turns a human took, and that is what the metric claims.
-      if (!parsed.isMeta && isHumanTurn(parsed.message) && firstSighting(userUuids, parsed.uuid)) {
+      if (
+        !parsed.isMeta &&
+        isHumanTurn(parsed.message) &&
+        onOrAfter(parsed.timestamp ?? '', cutoff) &&
+        firstSighting(userUuids, parsed.uuid)
+      ) {
         signals.userMessages++;
       }
       continue;
@@ -133,7 +143,8 @@ async function parseFile(
 
     if (parsed?.type !== 'assistant') continue;
 
-    for (const block of parsed.message?.content ?? []) {
+    const inWindow = onOrAfter(typeof parsed.timestamp === 'string' ? parsed.timestamp : '', cutoff);
+    for (const block of inWindow ? parsed.message?.content ?? [] : []) {
       if (block?.type !== 'tool_use' || typeof block.name !== 'string') continue;
       if (!firstSighting(toolUseIds, block.id)) continue;
       // Every MCP server would otherwise flood the list with one-off names.
@@ -148,7 +159,7 @@ async function parseFile(
     const model: string = message.model ?? '';
     if (!model || model === '<synthetic>') continue;
     seen.add(id);
-    counts.sessions.set(sessionId, (counts.sessions.get(sessionId) ?? 0) + 1);
+    if (inWindow) counts.sessions.set(sessionId, (counts.sessions.get(sessionId) ?? 0) + 1);
     out.push({
       id,
       ts: typeof parsed.timestamp === 'string' ? parsed.timestamp : '',
@@ -169,6 +180,7 @@ async function parseFile(
 
 export async function parseAll(
   files: TranscriptFile[],
+  cutoff?: string,
 ): Promise<{ records: UsageRecord[]; signals: Signals }> {
   const seen = new Set<string>();
   const limitKeys = new Set<string>();
@@ -182,7 +194,7 @@ export async function parseAll(
   let failures = 0;
   for (const file of files) {
     try {
-      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids, overloadUuids, counts);
+      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids, overloadUuids, counts, cutoff);
     } catch (error) {
       // A file can vanish or become unreadable between discovery and here (retention
       // pruning, EACCES). One such file must not remove the card. A file that fails
