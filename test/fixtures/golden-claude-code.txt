@@ -29,7 +29,7 @@
   3.0 agent turns for every message you send · 2 sessions, longest 4 turns
 
   BATTLE SCARS
-     1   times you hit the usage limit, across 1 week
-     1   times the server was overloaded on you
+     1   time you hit the usage limit, across 1 week
+     1   time the server was overloaded on you
 
   agent-wrapped.dev

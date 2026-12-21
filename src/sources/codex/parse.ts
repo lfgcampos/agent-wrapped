@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream';
 import { createInterface } from 'node:readline';
 import * as zlib from 'node:zlib';
 import type { Signals, TranscriptFile, UsageRecord } from '../../types.js';
+import { onOrAfter } from '../../stats.js';
 
 export type Zlib = Partial<Pick<typeof zlib, 'createZstdDecompress'>>;
 
@@ -65,7 +66,7 @@ interface Shared {
   toolCounts: Map<string, number>;
 }
 
-async function parseFile(file: TranscriptFile, shared: Shared, z: Zlib): Promise<void> {
+async function parseFile(file: TranscriptFile, shared: Shared, z: Zlib, cutoff: string | undefined): Promise<void> {
   const { seen, toolCallIds, messages, out, signals, sessionCalls, toolCounts } = shared;
   let threadId = '';
   let model = '';
@@ -75,7 +76,7 @@ async function parseFile(file: TranscriptFile, shared: Shared, z: Zlib): Promise
   const keep = (record: UsageRecord, key: string): void => {
     if (key && seen.has(key)) return;
     if (key) seen.add(key);
-    if (threadId) sessionCalls.set(threadId, (sessionCalls.get(threadId) ?? 0) + 1);
+    if (threadId && onOrAfter(record.ts, cutoff)) sessionCalls.set(threadId, (sessionCalls.get(threadId) ?? 0) + 1);
     out.push(record);
   };
   for await (const line of readLines(file.path, z)) {
@@ -101,6 +102,7 @@ async function parseFile(file: TranscriptFile, shared: Shared, z: Zlib): Promise
     } else if (parsed?.type === 'response_item') {
       if (payload?.type !== 'function_call' && payload?.type !== 'custom_tool_call') continue;
       if (typeof payload.name !== 'string') continue;
+      if (!onOrAfter(ts, cutoff)) continue;
       if (typeof payload.call_id === 'string') {
         const key = `${ts}|${payload.call_id}`;
         if (toolCallIds.has(key)) continue;
@@ -110,6 +112,7 @@ async function parseFile(file: TranscriptFile, shared: Shared, z: Zlib): Promise
       toolCounts.set(name, (toolCounts.get(name) ?? 0) + 1);
     } else if (parsed?.type === 'event_msg') {
       if (payload?.type === 'user_message') {
+        if (!onOrAfter(ts, cutoff)) continue;
         if (ts) {
           const key = `${ts}|${typeof payload.message === 'string' ? payload.message : ''}`;
           if (messages.has(key)) continue;
@@ -155,6 +158,7 @@ async function parseFile(file: TranscriptFile, shared: Shared, z: Zlib): Promise
 export async function parseAllWith(
   files: TranscriptFile[],
   z: Zlib,
+  cutoff?: string,
 ): Promise<{ records: UsageRecord[]; signals: Signals }> {
   const signals: Signals = { toolCounts: {}, userMessages: 0, limitEvents: [], overloads: 0, sessionCalls: {} };
   const sessionCalls = new Map<string, number>();
@@ -164,7 +168,7 @@ export async function parseAllWith(
   let failures = 0;
   for (const file of files) {
     try {
-      await parseFile(file, shared, z);
+      await parseFile(file, shared, z, cutoff);
     } catch (error) {
       // one unreadable file must not remove the card; a file that fails mid-stream keeps the records read before the failure
       if (failures++ === 0) firstError = error;
@@ -178,6 +182,6 @@ export async function parseAllWith(
   return { records: shared.out, signals };
 }
 
-export function parseAll(files: TranscriptFile[]): ReturnType<typeof parseAllWith> {
-  return parseAllWith(files, zlib);
+export function parseAll(files: TranscriptFile[], cutoff?: string): ReturnType<typeof parseAllWith> {
+  return parseAllWith(files, zlib, cutoff);
 }

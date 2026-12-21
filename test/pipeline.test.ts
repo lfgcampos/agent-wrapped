@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { analyseSource } from '../src/pipeline.js';
 import { renderJson } from '../src/run.js';
 import { claudeCode } from '../src/sources/claude-code/index.js';
+import { codex } from '../src/sources/codex/index.js';
 import { localDay } from '../src/stats.js';
 import { renderTerminal } from '../src/render-terminal.js';
 import type { Source } from '../src/sources/types.js';
@@ -133,9 +134,9 @@ test('--since opens a file last written earlier on the cutoff day, and skips one
   const opened: string[] = [];
   const spy: Source = {
     ...claudeCode,
-    async parse(files: TranscriptFile[]) {
+    async parse(files: TranscriptFile[], cutoff?: string) {
       opened.push(...files.map((f) => f.path));
-      return claudeCode.parse(files);
+      return claudeCode.parse(files, cutoff);
     },
   };
   const since = new Date('2026-08-04T12:00:00.000');
@@ -181,8 +182,8 @@ test('--since on the first day a Date can hold keeps every file', async () => {
 /** The fixture's records, with one usage-limit event on each side of 2020-01-01. */
 const limitSource: Source = {
   ...claudeCode,
-  async parse(files: TranscriptFile[]) {
-    const parsed = await claudeCode.parse(files);
+  async parse(files: TranscriptFile[], cutoff?: string) {
+    const parsed = await claudeCode.parse(files, cutoff);
     parsed.signals.limitEvents = [
       { day: '2019-12-31', kind: 'session', resets: '5pm' },
       { day: '2020-01-01', kind: 'session', resets: '5pm' },
@@ -304,4 +305,66 @@ test('with no now supplied, the streak and the snapshot key still derive from on
     // only once both reads are pinned to the one captured `now`.
     assert.equal(saved.takenAt, dayOfA, 'the snapshot key must match the instant rhythm used, not a later, separate clock read');
   });
+});
+
+const OLD = '2026-07-20T12:00:00.000Z';
+const NEW = '2026-08-03T12:00:00.000Z';
+const WINDOW = { since: new Date('2026-08-01T00:00:00'), save: false, now: NOW };
+
+function claudeLines(ts: string, tag: string): string[] {
+  const usage = { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+  return [
+    { type: 'user', uuid: `u-${tag}`, timestamp: ts, message: { content: 'hello' } },
+    {
+      type: 'assistant',
+      timestamp: ts,
+      message: {
+        id: `m-${tag}`,
+        model: 'claude-x',
+        usage,
+        content: [{ type: 'tool_use', id: `t-${tag}`, name: `Tool${tag}` }],
+      },
+    },
+    { type: 'assistant', timestamp: ts, isApiErrorMessage: true, message: { content: [{ type: 'text', text: 'API Error: overloaded' }] } },
+  ].map((l) => JSON.stringify(l));
+}
+
+test('a --since run counts no Claude Code turn, tool, session call or overload from before the cutoff', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'aw-since-signals-'));
+  const project = join(home, '.claude', 'projects', '-Users-me-p');
+  await mkdir(project, { recursive: true });
+  await writeFile(join(project, 's.jsonl'), [...claudeLines(OLD, 'old'), ...claudeLines(NEW, 'new')].join('\n') + '\n');
+  const outcome = await analyseSource(claudeCode, home, WINDOW);
+  assert.ok(outcome.ok);
+  const { signals, stats } = outcome.result;
+  assert.equal(stats.calls, 1);
+  assert.equal(signals.userMessages, 1);
+  assert.equal(signals.overloads, 1);
+  assert.deepEqual(signals.toolCounts, { Toolnew: 1 });
+  assert.deepEqual(signals.sessionCalls, { s: 1 });
+});
+
+test('a --since run counts no Codex turn, tool or session call from before the cutoff', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'aw-since-codex-'));
+  const dir = join(home, '.codex', 'sessions', '2026', '08', '03');
+  await mkdir(dir, { recursive: true });
+  const usage = (n: number) => ({ input_tokens: n, cached_input_tokens: 0, output_tokens: 1, reasoning_output_tokens: 0, total_tokens: n + 1 });
+  const lines = [
+    { timestamp: OLD, type: 'session_meta', payload: { id: 'thread-x' } },
+    { timestamp: OLD, type: 'turn_context', payload: { model: 'gpt-x' } },
+    { timestamp: OLD, type: 'event_msg', payload: { type: 'user_message', message: 'old' } },
+    { timestamp: OLD, type: 'response_item', payload: { type: 'function_call', name: 'OldTool', call_id: 'c1' } },
+    { timestamp: OLD, type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: usage(100), last_token_usage: usage(100) } } },
+    { timestamp: NEW, type: 'event_msg', payload: { type: 'user_message', message: 'new' } },
+    { timestamp: NEW, type: 'response_item', payload: { type: 'function_call', name: 'NewTool', call_id: 'c2' } },
+    { timestamp: NEW, type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: usage(300), last_token_usage: usage(200) } } },
+  ].map((l) => JSON.stringify(l));
+  await writeFile(join(dir, 'rollout-x.jsonl'), lines.join('\n') + '\n');
+  const outcome = await analyseSource(codex, home, WINDOW);
+  assert.ok(outcome.ok);
+  const { signals, stats } = outcome.result;
+  assert.equal(stats.calls, 1);
+  assert.equal(signals.userMessages, 1);
+  assert.deepEqual(signals.toolCounts, { NewTool: 1 });
+  assert.deepEqual(signals.sessionCalls, { 'thread-x': 1 });
 });

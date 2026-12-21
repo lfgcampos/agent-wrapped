@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { basename, sep } from 'node:path';
 import type { LimitEvent, Signals, TranscriptFile, UsageRecord } from '../../types.js';
-import { localDay } from '../../stats.js';
+import { localDay, onOrAfter } from '../../stats.js';
 
 function num(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -62,9 +62,10 @@ const LIMIT_RE = /hit your (\w+) limit.*?resets ([\d:apm.]+)/i;
  * `seen` is shared across every file: a single API response can appear as
  * several transcript lines sharing one message.id, and resumed sessions can
  * duplicate whole transcripts. Both collapse here. `toolUseIds` and
- * `userUuids` do the same for tool calls (by block id) and human turns (by
- * line uuid), so a duplicated transcript counts them once too. A block or line
- * without an id cannot be matched, so it is always counted.
+ * `userUuids` and `overloadUuids` do the same for tool calls (by block id),
+ * human turns and server overloads (by line uuid), so a duplicated transcript
+ * counts them once too. A block or line without an id cannot be matched, so it
+ * is always counted.
  *
  * `counts` holds the tool and session counters as Maps. A tool name or a
  * session id can be any string, `__proto__` and `constructor` included, and a
@@ -79,7 +80,9 @@ async function parseFile(
   limitKeys: Set<string>,
   toolUseIds: Set<string>,
   userUuids: Set<string>,
+  overloadUuids: Set<string>,
   counts: { tools: Map<string, number>; sessions: Map<string, number> },
+  cutoff: string | undefined,
 ): Promise<void> {
   const sessionId = sessionIdOf(file);
   const stream = createReadStream(file.path, { encoding: 'utf8' });
@@ -114,7 +117,11 @@ async function parseFile(
           limitKeys.add(key);
           signals.limitEvents.push({ day, kind, resets: m[2]! } as LimitEvent);
         }
-      } else if (/overloaded/i.test(text)) {
+      } else if (
+        /overloaded/i.test(text) &&
+        onOrAfter(parsed.timestamp ?? '', cutoff) &&
+        firstSighting(overloadUuids, parsed.uuid)
+      ) {
         signals.overloads++;
       }
       continue;
@@ -123,7 +130,12 @@ async function parseFile(
     if (parsed?.type === 'user') {
       // Every tool result is also a "user" line. Only lines carrying actual
       // prose are turns a human took, and that is what the metric claims.
-      if (!parsed.isMeta && isHumanTurn(parsed.message) && firstSighting(userUuids, parsed.uuid)) {
+      if (
+        !parsed.isMeta &&
+        isHumanTurn(parsed.message) &&
+        onOrAfter(parsed.timestamp ?? '', cutoff) &&
+        firstSighting(userUuids, parsed.uuid)
+      ) {
         signals.userMessages++;
       }
       continue;
@@ -131,7 +143,8 @@ async function parseFile(
 
     if (parsed?.type !== 'assistant') continue;
 
-    for (const block of parsed.message?.content ?? []) {
+    const inWindow = onOrAfter(typeof parsed.timestamp === 'string' ? parsed.timestamp : '', cutoff);
+    for (const block of inWindow ? parsed.message?.content ?? [] : []) {
       if (block?.type !== 'tool_use' || typeof block.name !== 'string') continue;
       if (!firstSighting(toolUseIds, block.id)) continue;
       // Every MCP server would otherwise flood the list with one-off names.
@@ -146,7 +159,7 @@ async function parseFile(
     const model: string = message.model ?? '';
     if (!model || model === '<synthetic>') continue;
     seen.add(id);
-    counts.sessions.set(sessionId, (counts.sessions.get(sessionId) ?? 0) + 1);
+    if (inWindow) counts.sessions.set(sessionId, (counts.sessions.get(sessionId) ?? 0) + 1);
     out.push({
       id,
       ts: typeof parsed.timestamp === 'string' ? parsed.timestamp : '',
@@ -167,11 +180,13 @@ async function parseFile(
 
 export async function parseAll(
   files: TranscriptFile[],
+  cutoff?: string,
 ): Promise<{ records: UsageRecord[]; signals: Signals }> {
   const seen = new Set<string>();
   const limitKeys = new Set<string>();
   const toolUseIds = new Set<string>();
   const userUuids = new Set<string>();
+  const overloadUuids = new Set<string>();
   const out: UsageRecord[] = [];
   const signals: Signals = { toolCounts: {}, userMessages: 0, limitEvents: [], overloads: 0, sessionCalls: {} };
   const counts = { tools: new Map<string, number>(), sessions: new Map<string, number>() };
@@ -179,7 +194,7 @@ export async function parseAll(
   let failures = 0;
   for (const file of files) {
     try {
-      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids, counts);
+      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids, overloadUuids, counts, cutoff);
     } catch (error) {
       // A file can vanish or become unreadable between discovery and here (retention
       // pruning, EACCES). One such file must not remove the card. A file that fails

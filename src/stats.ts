@@ -16,6 +16,15 @@ export function localDay(ts: string): string {
 }
 
 /**
+ * True when a line stamped `ts` falls on or after the local day `cutoff`.
+ * No cutoff keeps every line. With a cutoff, a missing or unparsable stamp is
+ * out, as the --since record filter treats it.
+ */
+export function onOrAfter(ts: string, cutoff: string | undefined): boolean {
+  return cutoff === undefined || localDay(ts) >= cutoff;
+}
+
+/**
  * Tie-break for every ranked list: compares UTF-16 code units, so two people
  * with identical usage see the same order. localeCompare would not do that:
  * its order follows the runtime's default locale and ICU build, which move
