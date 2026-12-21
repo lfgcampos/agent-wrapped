@@ -62,9 +62,10 @@ const LIMIT_RE = /hit your (\w+) limit.*?resets ([\d:apm.]+)/i;
  * `seen` is shared across every file: a single API response can appear as
  * several transcript lines sharing one message.id, and resumed sessions can
  * duplicate whole transcripts. Both collapse here. `toolUseIds` and
- * `userUuids` do the same for tool calls (by block id) and human turns (by
- * line uuid), so a duplicated transcript counts them once too. A block or line
- * without an id cannot be matched, so it is always counted.
+ * `userUuids` and `overloadUuids` do the same for tool calls (by block id),
+ * human turns and server overloads (by line uuid), so a duplicated transcript
+ * counts them once too. A block or line without an id cannot be matched, so it
+ * is always counted.
  *
  * `counts` holds the tool and session counters as Maps. A tool name or a
  * session id can be any string, `__proto__` and `constructor` included, and a
@@ -79,6 +80,7 @@ async function parseFile(
   limitKeys: Set<string>,
   toolUseIds: Set<string>,
   userUuids: Set<string>,
+  overloadUuids: Set<string>,
   counts: { tools: Map<string, number>; sessions: Map<string, number> },
 ): Promise<void> {
   const sessionId = sessionIdOf(file);
@@ -114,7 +116,7 @@ async function parseFile(
           limitKeys.add(key);
           signals.limitEvents.push({ day, kind, resets: m[2]! } as LimitEvent);
         }
-      } else if (/overloaded/i.test(text)) {
+      } else if (/overloaded/i.test(text) && firstSighting(overloadUuids, parsed.uuid)) {
         signals.overloads++;
       }
       continue;
@@ -172,6 +174,7 @@ export async function parseAll(
   const limitKeys = new Set<string>();
   const toolUseIds = new Set<string>();
   const userUuids = new Set<string>();
+  const overloadUuids = new Set<string>();
   const out: UsageRecord[] = [];
   const signals: Signals = { toolCounts: {}, userMessages: 0, limitEvents: [], overloads: 0, sessionCalls: {} };
   const counts = { tools: new Map<string, number>(), sessions: new Map<string, number>() };
@@ -179,7 +182,7 @@ export async function parseAll(
   let failures = 0;
   for (const file of files) {
     try {
-      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids, counts);
+      await parseFile(file, seen, out, signals, limitKeys, toolUseIds, userUuids, overloadUuids, counts);
     } catch (error) {
       // A file can vanish or become unreadable between discovery and here (retention
       // pruning, EACCES). One such file must not remove the card. A file that fails
