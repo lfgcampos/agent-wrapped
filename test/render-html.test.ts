@@ -19,7 +19,7 @@ const stats: Stats = {
   ],
 };
 const disk: Disk = { bytesOnDisk: 9e8, bytesPerDay: 2.6e7 };
-const pruning: Pruning = { cleanupPeriodDays: null, atRisk: true, suggestedDays: 60, suggestedBytes: 1.6e9, yearBytes: 9.7e9 };
+const pruning: Pruning = { cleanupPeriodDays: null, cause: 'unset', suggestedDays: 60, suggestedBytes: 1.6e9, yearBytes: 9.7e9 };
 
 const rhythm: Rhythm = {
   hours: new Array(24).fill(5), peakHour: 15, weekendShare: 0.19,
@@ -216,7 +216,7 @@ test('shows the retention warning with a size-aware horizon, not a hardcoded yea
 });
 
 test('names the configured cleanupPeriodDays instead of the default', () => {
-  const warning = htmlWarning(result({ pruning: { ...pruning, cleanupPeriodDays: 14 } }));
+  const warning = htmlWarning(result({ pruning: { ...pruning, cause: 'short', cleanupPeriodDays: 14 } }));
   assert.match(warning, /settings\.json<\/code> deletes transcripts after 14 days/);
   assert.doesNotMatch(warning, /by default/);
 });
@@ -226,13 +226,13 @@ test('says "by default" when cleanupPeriodDays is not set', () => {
 });
 
 test('says "1 day", not "1 days", for a one-day retention', () => {
-  const r = result({ pruning: { ...pruning, cleanupPeriodDays: 1 } });
+  const r = result({ pruning: { ...pruning, cause: 'short', cleanupPeriodDays: 1 } });
   assert.match(htmlWarning(r), /after 1 day\./);
   assert.match(terminalWarning(r), /after 1 day,/);
 });
 
 test('names a cleanupPeriodDays of 0 as set, never "after 0 days"', () => {
-  const r = result({ pruning: { ...pruning, cleanupPeriodDays: 0 } });
+  const r = result({ pruning: { ...pruning, cause: 'disabled', cleanupPeriodDays: 0 } });
   for (const warning of [htmlWarning(r), terminalWarning(r)]) {
     assert.match(warning, /sets cleanupPeriodDays to 0/);
     assert.doesNotMatch(warning, /after 0 days/);

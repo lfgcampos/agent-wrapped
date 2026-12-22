@@ -24,8 +24,8 @@ const stats: Stats = {
 };
 
 const disk: Disk = { bytesOnDisk: 9e8, bytesPerDay: 2.6e7 };
-const safe: Pruning = { cleanupPeriodDays: 365, atRisk: false, suggestedDays: 60, suggestedBytes: 1.6e9, yearBytes: 9.7e9 };
-const risky: Pruning = { cleanupPeriodDays: null, atRisk: true, suggestedDays: 60, suggestedBytes: 1.6e9, yearBytes: 9.7e9 };
+const safe: Pruning = { cleanupPeriodDays: 365, cause: null, suggestedDays: 60, suggestedBytes: 1.6e9, yearBytes: 9.7e9 };
+const risky: Pruning = { cleanupPeriodDays: null, cause: 'unset', suggestedDays: 60, suggestedBytes: 1.6e9, yearBytes: 9.7e9 };
 
 // Peak at 15:00 so the rendered "you work most at" claim has something to find.
 const rhythm: Rhythm = {
@@ -84,9 +84,15 @@ test('shows the retention warning with a size-aware horizon, not a hardcoded yea
 });
 
 test('names the configured cleanupPeriodDays instead of the default', () => {
-  const out = renderTerminal(result({ pruning: { ...risky, cleanupPeriodDays: 14 } }));
+  const out = renderTerminal(result({ pruning: { ...risky, cause: 'short', cleanupPeriodDays: 14 } }));
   assert.match(out, /settings\.json deletes transcripts after 14 days/);
   assert.doesNotMatch(out, /by default/);
+});
+
+test('names a cleanupPeriodDays of 0 as set, never "after 0 days"', () => {
+  const out = renderTerminal(result({ pruning: { ...risky, cause: 'disabled', cleanupPeriodDays: 0 } }));
+  assert.match(out, /sets cleanupPeriodDays to 0/);
+  assert.doesNotMatch(out, /after 0 days/);
 });
 
 test('says "by default" when cleanupPeriodDays is not set', () => {

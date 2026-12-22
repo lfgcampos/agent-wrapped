@@ -8,6 +8,7 @@ Each released version needs a section here — the release workflow reads it as 
 
 ### Changed
 
+- **Breaking, small: `pruning.atRisk` in `--json` is now `pruning.cause`.** It is `"unset"`, `"disabled"` or `"short"` when history is being deleted, and `null` when it is not. The cards print the same sentences as before.
 - **Breaking, small: a `--since` run prints `"disk": null` in `--json`.** The run divided the whole size of each kept file by the window's active days. Those files also hold history from before the window. So `bytesPerDay` was too high. A full run is unchanged.
 
 ### Fixed
