@@ -95,9 +95,16 @@ export interface Pruning {
   suggestedBytes: number;
   /** Projected disk cost of keeping a full year, in bytes. */
   yearBytes: number;
-  /** True when history is being silently deleted. */
-  atRisk: boolean;
+  /**
+   * Why history is being silently deleted, or null when it is not at risk:
+   * `unset` (the default window applies), `disabled` (the setting is 0 or less)
+   * or `short` (the setting is above 0 and at most 30 days).
+   */
+  cause: RetentionCause | null;
 }
+
+/** Why a retention window deletes transcripts; see `Pruning.cause`. */
+export type RetentionCause = 'unset' | 'disabled' | 'short';
 
 /** One time the user hit a usage wall. Deduplicated by day + reset time. */
 export interface LimitEvent {

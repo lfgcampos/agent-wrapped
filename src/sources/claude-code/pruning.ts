@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { Disk, Pruning, Stats } from '../../types.js';
+import type { Disk, Pruning, RetentionCause, Stats } from '../../types.js';
 
 /** Claude Code's default transcript retention, in days. */
 const DEFAULT_RETENTION_DAYS = 30;
@@ -43,6 +43,9 @@ export async function detectPruning(
     // absent or malformed: the default is in force
   }
   const retentionDays = cleanupPeriodDays ?? DEFAULT_RETENTION_DAYS;
+  const atRisk = retentionDays <= DEFAULT_RETENTION_DAYS && stats.elapsedDays >= retentionDays - RISK_MARGIN_DAYS;
+  const cause: RetentionCause =
+    cleanupPeriodDays === null ? 'unset' : cleanupPeriodDays <= 0 ? 'disabled' : 'short';
 
   // Largest horizon whose projected cost still fits the budget; never below the smallest.
   const affordable = HORIZONS.filter((d) => disk.bytesPerDay * d <= DISK_BUDGET_BYTES);
@@ -50,7 +53,7 @@ export async function detectPruning(
 
   return {
     cleanupPeriodDays,
-    atRisk: retentionDays <= DEFAULT_RETENTION_DAYS && stats.elapsedDays >= retentionDays - RISK_MARGIN_DAYS,
+    cause: atRisk ? cause : null,
     suggestedDays,
     suggestedBytes: disk.bytesPerDay * suggestedDays,
     yearBytes: disk.bytesPerDay * 365,

@@ -1,5 +1,6 @@
 import type { SourceResult } from './pipeline.js';
 import type { Unsupported } from './sources/types.js';
+import type { RetentionCause } from './types.js';
 import { toolShares, sessionStats } from './rhythm.js';
 
 const BAR_WIDTH = 14;
@@ -19,8 +20,10 @@ function bar(share: number, max: number): string {
  * "↑ 12.4M — was 15.2M" invites reading 12.4M as today's figure; it is the change.
  */
 function arrow(now: number, before: number, format: (n: number) => string): string {
-  if (Math.abs(now - before) < 1e-9) return `${format(now)}  (unchanged)`;
-  return `${format(now)}  ${now > before ? '↑' : '↓'} from ${format(before)}`;
+  const shown = format(now);
+  const shownBefore = format(before);
+  if (shown === shownBefore) return `${shown}  (unchanged)`;
+  return `${shown}  ${now > before ? '↑' : '↓'} from ${shownBefore}`;
 }
 
 /**
@@ -38,14 +41,19 @@ export function gb(bytes: number): string {
  * `settingsFile` lets the HTML card wrap the path in <code>.
  */
 export function retentionCause(
+  cause: RetentionCause,
   cleanupPeriodDays: number | null,
   settingsFile = '~/.claude/settings.json',
 ): string {
-  if (cleanupPeriodDays === null) return 'Claude Code deletes transcripts after ~30 days by default';
-  // "after 0 days" or "after -5 days" would be nonsense; name the setting as written.
-  if (cleanupPeriodDays <= 0) return `Your ${settingsFile} sets cleanupPeriodDays to ${cleanupPeriodDays}`;
-  const unit = cleanupPeriodDays === 1 ? 'day' : 'days';
-  return `Your ${settingsFile} deletes transcripts after ${cleanupPeriodDays} ${unit}`;
+  switch (cause) {
+    case 'unset':
+      return 'Claude Code deletes transcripts after ~30 days by default';
+    case 'disabled':
+      // "after 0 days" or "after -5 days" would be nonsense; name the setting as written.
+      return `Your ${settingsFile} sets cleanupPeriodDays to ${cleanupPeriodDays}`;
+    case 'short':
+      return `Your ${settingsFile} deletes transcripts after ${days(cleanupPeriodDays!)}`;
+  }
 }
 
 function shortSkill(skill: string): string {
@@ -199,13 +207,13 @@ export function renderTerminal(result: SourceResult): string {
     }
   }
 
-  if (pruning?.atRisk && disk) {
+  if (pruning?.cause && disk) {
     lines.push('');
     lines.push(
       `  ⚠  ${stats.elapsedDays} ${stats.elapsedDays === 1 ? 'day' : 'days'} of history · ${gb(disk.bytesOnDisk)} on disk` +
         ` (${gb(disk.bytesPerDay)}/day)`,
     );
-    lines.push(`     ${retentionCause(pruning.cleanupPeriodDays)},`);
+    lines.push(`     ${retentionCause(pruning.cause, pruning.cleanupPeriodDays)},`);
     lines.push('     so you are losing this data right now.');
     lines.push('');
     lines.push(

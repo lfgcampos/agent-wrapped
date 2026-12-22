@@ -12,7 +12,7 @@ import type { Snapshot } from '../src/types.js';
 /**
  * A second golden, for the two panels the first one cannot reach.
  *
- * `test/fixtures/claude-code/` spans three days, so `pruning.atRisk` is false
+ * `test/fixtures/claude-code/` spans three days, so `pruning.cause` is null
  * (the threshold is 25) and its card carries no retention warning, and it has
  * no stored snapshot so it carries no delta panel either. Those are the two
  * sections whose data shape the source refactor actually changed — `Retention`
@@ -99,7 +99,7 @@ test('the long-window card matches its golden fixture byte for byte', async () =
 
 test('the long-window card renders the retention warning the short fixture cannot reach', async () => {
   const card = await renderLongCard();
-  assert.match(card, /days of history/, 'the atRisk block must render');
+  assert.match(card, /days of history/, 'the retention warning must render');
   assert.match(card, /cleanupPeriodDays/, 'it must name the setting to change');
 });
 

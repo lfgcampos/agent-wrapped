@@ -100,7 +100,7 @@ test('--since gives no retention advice, because its day and disk figures come f
   const full = await analyseSource(claudeCode, longHome, { since: null, save: false, now });
   if (!full.ok) throw new Error('expected a successful outcome');
   assert.ok(full.result.stats.elapsedDays >= 25, 'the fixture spans enough days to be at risk');
-  assert.equal(full.result.pruning?.atRisk, true, 'a full run warns about retention');
+  assert.equal(full.result.pruning?.cause, 'unset', 'a full run warns about retention');
 
   const since = new Date('2026-07-01T00:00:00.000');
   const windowed = await analyseSource(claudeCode, longHome, { since, save: false, now });

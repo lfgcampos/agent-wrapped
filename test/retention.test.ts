@@ -28,7 +28,7 @@ test('a missing settings file means the default window is in force', async () =>
   const r = await detectPruning(await settings(null), s, computeDisk([], s));
   assert.ok(r);
   assert.equal(r.cleanupPeriodDays, null);
-  assert.equal(r.atRisk, true);
+  assert.equal(r.cause, 'unset');
 });
 
 test('reads an explicit cleanupPeriodDays and clears the warning', async () => {
@@ -36,7 +36,16 @@ test('reads an explicit cleanupPeriodDays and clears the warning', async () => {
   const r = await detectPruning(await settings('{"cleanupPeriodDays": 365}'), s, computeDisk([], s));
   assert.ok(r);
   assert.equal(r.cleanupPeriodDays, 365);
-  assert.equal(r.atRisk, false);
+  assert.equal(r.cause, null);
+});
+
+test('a setting of 0 or less is its own cause, not a short window', async () => {
+  const s = stats('2026-07-16', '2026-08-24');
+  for (const value of [0, -5]) {
+    const r = await detectPruning(await settings(`{"cleanupPeriodDays": ${value}}`), s, computeDisk([], s));
+    assert.ok(r);
+    assert.equal(r.cause, 'disabled', `cleanupPeriodDays ${value}`);
+  }
 });
 
 test('malformed settings are treated as unset, not as a crash', async () => {
@@ -44,7 +53,7 @@ test('malformed settings are treated as unset, not as a crash', async () => {
   const r = await detectPruning(await settings('{ broken'), s, computeDisk([], s));
   assert.ok(r);
   assert.equal(r.cleanupPeriodDays, null);
-  assert.equal(r.atRisk, true);
+  assert.equal(r.cause, 'unset');
 });
 
 test('the disk figures come from the files, not from the settings file', async () => {
@@ -59,16 +68,16 @@ test('a short window on an unconfigured install is not yet at risk', async () =>
   const s = stats('2026-08-20', '2026-08-24');
   const r = await detectPruning(await settings(null), s, computeDisk([], s));
   assert.ok(r);
-  assert.equal(r.atRisk, false);
+  assert.equal(r.cause, null);
 });
 
 test('a configured window shorter than the default warns before it fills', async () => {
   const path = await settings('{"cleanupPeriodDays": 14}');
-  for (const [lastDay, atRisk] of [['2026-08-08', false], ['2026-08-09', true], ['2026-08-13', true]] as const) {
+  for (const [lastDay, cause] of [['2026-08-08', null], ['2026-08-09', 'short'], ['2026-08-13', 'short']] as const) {
     const s = stats('2026-08-01', lastDay);
     const r = await detectPruning(path, s, computeDisk([], s));
     assert.ok(r);
-    assert.equal(r.atRisk, atRisk, `${s.elapsedDays} days of history`);
+    assert.equal(r.cause, cause, `${s.elapsedDays} days of history`);
   }
 });
 
