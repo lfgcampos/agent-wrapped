@@ -148,6 +148,14 @@ test('a previous value of 0 is compared, and only equal values are unchanged', (
   assert.match(out, /stretch\s+4h 12m\s+\(unchanged\)/);
 });
 
+test('two values that print the same text are unchanged, with no arrow', () => {
+  const previous = { ...priorSnapshot, written: 26_150_000 + 40_000, currentStreak: 0 };
+  const out = deltaBlock(renderTerminal(result({ delta: { previous, gapDays: 0 } })));
+  assert.match(out, /written\s+26\.2M\s+\(unchanged\)/);
+  assert.doesNotMatch(out, /written[^\n]*[↑↓]/);
+  assert.match(out, /streak\s+4 days\s+↑ from 0 days/, 'a previous 0 that prints differently keeps its arrow');
+});
+
 test('a gap between runs is reported as lost history', () => {
   const previous = {
     version: 1 as const, takenAt: '2026-05-01', firstDay: '2026-04-01', lastDay: '2026-05-01',

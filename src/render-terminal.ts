@@ -20,8 +20,10 @@ function bar(share: number, max: number): string {
  * "↑ 12.4M — was 15.2M" invites reading 12.4M as today's figure; it is the change.
  */
 function arrow(now: number, before: number, format: (n: number) => string): string {
-  if (Math.abs(now - before) < 1e-9) return `${format(now)}  (unchanged)`;
-  return `${format(now)}  ${now > before ? '↑' : '↓'} from ${format(before)}`;
+  const shown = format(now);
+  const shownBefore = format(before);
+  if (shown === shownBefore) return `${shown}  (unchanged)`;
+  return `${shown}  ${now > before ? '↑' : '↓'} from ${shownBefore}`;
 }
 
 /**
