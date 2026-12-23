@@ -67,7 +67,7 @@ npx @lfgcampos/agent-wrapped --help
 
 ## Build history without hoarding transcripts
 
-Every full run saves a summary to `~/.agent-wrapped/snapshots/YYYY-MM-DD.json` and compares against the most recent earlier one:
+Every full run saves a summary for each agent that has usage to show, in that agent's own file, `~/.agent-wrapped/snapshots/YYYY-MM-DD.<source>.json` (for example `2026-08-25.claude-code.json`). agent-wrapped still reads a `YYYY-MM-DD.json` file from an older version as a Claude Code snapshot. It compares each agent only with that agent's own most recent earlier snapshot:
 
 ```
   SINCE YOUR LAST SNAPSHOT   (2026-07-25, 31 days ago)
