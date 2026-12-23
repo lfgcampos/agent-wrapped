@@ -37,7 +37,7 @@ Node 22 or newer. No install, no account, no config.
   ██░░░░░░░░░░░░  13%  Edit
   █░░░░░░░░░░░░░   4%  Write
 
-  15.2 agent turns for every message you send · 733 sessions
+  15.2 agent turns for every message you send · 733 sessions, longest 1,284 turns
 
   BATTLE SCARS
      4   times you hit the usage limit, across 3 weeks
