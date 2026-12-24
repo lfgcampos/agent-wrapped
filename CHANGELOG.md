@@ -2,7 +2,7 @@
 
 Notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-Each released version needs a section here — the release workflow reads it as the GitHub release body and refuses to publish without one.
+Each released version needs a section here — the release workflow reads it as the GitHub release body and refuses to publish without one. Unreleased entries are in [`changelog.d/`](changelog.d/).
 
 ## [Unreleased]
 
@@ -19,7 +19,6 @@ Each released version needs a section here — the release workflow reads it as 
 - **"Save as image" no longer revokes the image's URL right after the click.** Some browsers start a download later than the click. In those browsers the PNG could be missing or empty, while the button said "Saved". The page now adds the download link to the document for the click. It revokes the URL 1 second later.
 - **The turns line says "1 session" and "longest 1 turn".** Both cards printed the plural nouns for a count of 1, such as "3 sessions · longest 1 turns". A count of 1 now gets the singular noun. Other counts are unchanged.
 - **"Days ago" on the "SINCE YOUR LAST SNAPSHOT" line now counts to today.** It counted to the last day with activity. With no work since the snapshot, it read `0 days ago`. One day now reads `1 day ago`.
-- **The retention warning says "1 day of history" for a one-day history.** Both cards printed "1 days of history". Every other count still prints "days".
 - **The battle-scars lines say "1 time", not "1 times".** When the usage limit or a server overload happened exactly once, both cards printed "times" beside a count of 1. A count of 2 or more still prints "times".
 - **A `--since` run is no longer compared to the last snapshot.** A snapshot always holds full history, so the card set a window total beside a full-history total, and it could warn that days of history were deleted when nothing was. The card of a `--since` run has no "SINCE YOUR LAST SNAPSHOT" block, and its `--json` has `previous` and `delta` set to null. A full run still shows the comparison.
 - **A short `cleanupPeriodDays` now gets the retention warning.** The warning waited for 25 days of history. With a value such as 7 or 14, Claude Code deletes transcripts before the history reaches 25 days. So the warning never showed. It now shows once the history is within 5 days of the configured value. When the value is 5 or lower, the warning shows with any history. With no setting it still starts at 25 days.

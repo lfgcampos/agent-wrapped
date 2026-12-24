@@ -30,7 +30,7 @@ npx @lfgcampos/agent-wrapped
   ██░░░░░░░░░░░░  13%  Edit
   █░░░░░░░░░░░░░   4%  Write
 
-  15.2 agent turns for every message you send · 733 sessions
+  15.2 agent turns for every message you send · 733 sessions, longest 1,284 turns
 
   BATTLE SCARS
      4   times you hit the usage limit, across 3 weeks
@@ -45,7 +45,7 @@ Add `--html` for a self-contained page at `~/.agent-wrapped/card.html`. It has a
 
 - **No network calls.** No server, no account, no analytics, no version check.
 - **Zero runtime dependencies.** No third-party code to audit but this.
-- **It is about a thousand lines.** Read `src/` and confirm both claims yourself.
+- **It is under three thousand lines.** Read `src/` and confirm both claims yourself.
 
 It reads only the local history directories of the agents you have installed, always read-only. For Claude Code that is `~/.claude/projects` (your transcripts) and `~/.claude/settings.json` (to check your retention setting). For Codex that is `~/.codex/sessions`.
 
@@ -67,7 +67,7 @@ npx @lfgcampos/agent-wrapped --help
 
 ## Build history without hoarding transcripts
 
-Every full run saves a summary to `~/.agent-wrapped/snapshots/YYYY-MM-DD.json` and compares against the most recent earlier one:
+Every full run saves a summary for each agent that has usage to show, in that agent's own file, `~/.agent-wrapped/snapshots/YYYY-MM-DD.<source>.json` (for example `2026-08-25.claude-code.json`). agent-wrapped still reads a `YYYY-MM-DD.json` file from an older version as a Claude Code snapshot. It compares each agent only with that agent's own most recent earlier snapshot:
 
 ```
   SINCE YOUR LAST SNAPSHOT   (2026-07-25, 31 days ago)

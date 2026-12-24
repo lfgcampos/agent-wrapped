@@ -1,0 +1,1 @@
+- **The retention warning says "1 day of history" for a one-day history.** Both cards printed "1 days of history". Every other count still prints "days".

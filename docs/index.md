@@ -37,7 +37,7 @@ Node 22 or newer. No install, no account, no config.
   ██░░░░░░░░░░░░  13%  Edit
   █░░░░░░░░░░░░░   4%  Write
 
-  15.2 agent turns for every message you send · 733 sessions
+  15.2 agent turns for every message you send · 733 sessions, longest 1,284 turns
 
   BATTLE SCARS
      4   times you hit the usage limit, across 3 weeks
@@ -104,7 +104,7 @@ Not an official one. agent-wrapped is a third-party, MIT-licensed CLI that build
 
 ### Does agent-wrapped send my data anywhere?
 
-No. There are no network calls at all — no server, no account, no analytics, no version check — and zero runtime dependencies, so there is no third-party code in the package. It is about a thousand lines of TypeScript; you can read `src/` and confirm both claims yourself.
+No. There are no network calls at all — no server, no account, no analytics, no version check — and zero runtime dependencies, so there is no third-party code in the package. It is under three thousand lines of TypeScript; you can read `src/` and confirm both claims yourself.
 
 Your repository names are never rendered, never logged, and never written to `--json`. They are used as grouping keys and discarded before anything is displayed, so a screenshot of the card is safe to post.
 

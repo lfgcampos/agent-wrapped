@@ -42,17 +42,21 @@ Tests are `node:test` with no framework. Two things worth knowing:
 
 ## Releasing
 
-Releasing is one approval click. There is nothing to run locally, and merging on its own never publishes.
+Releasing is one approval click. The release pull request runs the commands below, and the publish step needs no local command. Merging on its own never publishes.
+
+A normal pull request does not edit `CHANGELOG.md`. For a change that a user can see, it adds a fragment file to `changelog.d/`. [`changelog.d/README.md`](changelog.d/README.md) gives the name rule.
 
 A release is an ordinary pull request that happens to bump the version:
 
 ```sh
 # on your branch, in the same change as the code
 npm version minor --no-git-tag-version   # patch / minor / major
-# write the matching ## [x.y.z] section in CHANGELOG.md
+node scripts/changelog-assemble.mjs x.y.z               # the version that npm version printed
 ```
 
 `--no-git-tag-version` matters: the workflow creates the tag itself after a successful publish, so a tag always means "this exact commit is on npm".
+
+When a fragment reaches `main` after the release pull request ran the script, and the version is not published, run `node scripts/changelog-assemble.mjs x.y.z --append` in a new pull request. You must never use `--append` for a published version.
 
 When that merges, `.github/workflows/release.yml` runs in two stages:
 
@@ -106,5 +110,7 @@ Wrapping prose to a column is a habit from terminals that no longer applies to a
 Every pull request requests the owner's review, via `.github/CODEOWNERS`. That file only requests a review on its own; it blocks a merge only when branch protection on `main` has **Require review from Code Owners** enabled alongside **Require a pull request before merging**.
 
 The one status check to require is **`ci-ok`**. `test` is a matrix job that reports as `test (22, ubuntu-latest)` and so on, so a rule naming it waits forever for a check that never arrives; `ci-ok` depends on both `test` and `release-notes` and fails if either of them does. Requiring it rather than the matrix names also means adding a Node version needs no change to branch protection, and cannot silently go unenforced.
+
+The macOS tests (`test-macos`) run only on a push to `main`, and `ci-ok` does not cover them. Before you approve a release, check that `test-macos` passed for the commit you are releasing.
 
 One consequence, recorded because it looks like a misconfiguration when you hit it: GitHub does not let anyone approve their own pull request, so with a single code owner those rules block the owner's own work too. The fix is to leave admin bypass available — do *not* enable "Do not allow bypassing the above settings" — so the rule does what it is there for, which is stopping a contributor's pull request from merging unreviewed, rather than locking the one maintainer out of their own repository.
