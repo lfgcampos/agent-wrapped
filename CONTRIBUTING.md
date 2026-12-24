@@ -107,4 +107,6 @@ Every pull request requests the owner's review, via `.github/CODEOWNERS`. That f
 
 The one status check to require is **`ci-ok`**. `test` is a matrix job that reports as `test (22, ubuntu-latest)` and so on, so a rule naming it waits forever for a check that never arrives; `ci-ok` depends on both `test` and `release-notes` and fails if either of them does. Requiring it rather than the matrix names also means adding a Node version needs no change to branch protection, and cannot silently go unenforced.
 
+The macOS tests (`test-macos`) run only on a push to `main`, and `ci-ok` does not cover them. Before you approve a release, check that `test-macos` passed for the commit you are releasing.
+
 One consequence, recorded because it looks like a misconfiguration when you hit it: GitHub does not let anyone approve their own pull request, so with a single code owner those rules block the owner's own work too. The fix is to leave admin bypass available — do *not* enable "Do not allow bypassing the above settings" — so the rule does what it is there for, which is stopping a contributor's pull request from merging unreviewed, rather than locking the one maintainer out of their own repository.
