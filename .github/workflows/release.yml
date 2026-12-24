@@ -59,6 +59,10 @@ jobs:
 
       # Everything below proves the release is sound *before* anyone is asked to
       # approve it. An approval prompt on a red build is a trap.
+      - name: No changelog fragment is left out of the release
+        if: steps.check.outputs.needed == 'true'
+        run: node scripts/changelog-assemble.mjs --check
+
       - name: Release notes exist for this version
         if: steps.check.outputs.needed == 'true'
         run: node scripts/release-notes.mjs "${{ steps.check.outputs.version }}"

@@ -42,17 +42,21 @@ Tests are `node:test` with no framework. Two things worth knowing:
 
 ## Releasing
 
-Releasing is one approval click. There is nothing to run locally, and merging on its own never publishes.
+Releasing is one approval click. The release pull request runs the commands below, and the publish step needs no local command. Merging on its own never publishes.
+
+A normal pull request does not edit `CHANGELOG.md`. For a change that a user can see, it adds a fragment file to `changelog.d/`. [`changelog.d/README.md`](changelog.d/README.md) gives the name rule.
 
 A release is an ordinary pull request that happens to bump the version:
 
 ```sh
 # on your branch, in the same change as the code
 npm version minor --no-git-tag-version   # patch / minor / major
-# write the matching ## [x.y.z] section in CHANGELOG.md
+node scripts/changelog-assemble.mjs x.y.z               # the version that npm version printed
 ```
 
 `--no-git-tag-version` matters: the workflow creates the tag itself after a successful publish, so a tag always means "this exact commit is on npm".
+
+When a fragment reaches `main` after the release pull request ran the script, and the version is not published, run `node scripts/changelog-assemble.mjs x.y.z --append` in a new pull request. You must never use `--append` for a published version.
 
 When that merges, `.github/workflows/release.yml` runs in two stages:
 
