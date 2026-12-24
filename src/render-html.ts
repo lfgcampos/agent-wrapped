@@ -89,7 +89,7 @@ function card(result: SourceResult): string {
 
   const warning = pruning?.cause && disk
     ? `<p class="warn">&#9888; ` +
-      `${stats.elapsedDays} days of history &middot; ` +
+      `${stats.elapsedDays} ${stats.elapsedDays === 1 ? 'day' : 'days'} of history &middot; ` +
       `${gb(disk.bytesOnDisk)} on disk (${gb(disk.bytesPerDay)}/day). ` +
       `${retentionCause(pruning.cause, pruning.cleanupPeriodDays, '<code>~/.claude/settings.json</code>')}. ` +
       `A full year would cost about ${gb(pruning.yearBytes)} &mdash; ` +

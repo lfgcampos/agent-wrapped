@@ -210,7 +210,7 @@ export function renderTerminal(result: SourceResult): string {
   if (pruning?.cause && disk) {
     lines.push('');
     lines.push(
-      `  ⚠  ${stats.elapsedDays} days of history · ${gb(disk.bytesOnDisk)} on disk` +
+      `  ⚠  ${stats.elapsedDays} ${stats.elapsedDays === 1 ? 'day' : 'days'} of history · ${gb(disk.bytesOnDisk)} on disk` +
         ` (${gb(disk.bytesPerDay)}/day)`,
     );
     lines.push(`     ${retentionCause(pruning.cause, pruning.cleanupPeriodDays)},`);
