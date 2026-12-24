@@ -2,7 +2,7 @@
 
 Notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-Each released version needs a section here — the release workflow reads it as the GitHub release body and refuses to publish without one.
+Each released version needs a section here — the release workflow reads it as the GitHub release body and refuses to publish without one. Unreleased entries are in [`changelog.d/`](changelog.d/).
 
 ## [Unreleased]
 

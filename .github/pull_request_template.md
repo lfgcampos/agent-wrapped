@@ -24,7 +24,7 @@ Delete every comment, the ones in the sections included, before you open the pul
 
 ## Breaking change and release
 
-<!-- What breaks for a person who runs the CLI, and what they must do. A version bump in `package.json` needs a matching `## [x.y.z]` section in `CHANGELOG.md`. When none applies, write "none". -->
+<!-- What breaks for a person who runs the CLI, and what they must do. A change that a user can see needs a fragment in `changelog.d/`, not an edit to `CHANGELOG.md`. For a version bump in `package.json`, run `node scripts/changelog-assemble.mjs x.y.z`. When none applies, write "none". -->
 
 ## Deliberately not done
 
