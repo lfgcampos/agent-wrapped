@@ -302,7 +302,7 @@ test('rule 7: a file with no turn_context adds no empty model', async () => {
     'b.jsonl': [meta('b', '/r'), turn('m'), usage('2026-08-01T10:00:05.000Z', tok(20, 0, 8), tok(20, 0, 8))].join('\n'),
   });
   assert.equal(records.length, 1);
-  assert.deepEqual(computeStats(records).models.map((m) => m.model), ['m']);
+  assert.deepEqual(computeStats(records).models.map((m) => m.model), ['other model']);
 });
 
 test('tool calls are deduplicated by call_id, MCP names fold, and a nameless call is ignored', async () => {

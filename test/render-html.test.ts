@@ -181,8 +181,8 @@ test('a single-model user is not told about a choice they did not make', () => {
 });
 
 test('escapes a model name rather than interpolating it raw', () => {
-  // displayModel returns an id it cannot parse untouched, so a hostile id
-  // reaches the page verbatim unless this escapes — same risk as skill names.
+  // Stats can carry any string in a model name (this input skips displayModel),
+  // so the page must escape it — same risk as skill names.
   const hostile = { ...stats, models: [{ model: '<img onerror=x>', written: 1, share: 1 }] };
   assert.doesNotMatch(renderHtml([result({ stats: hostile })]), /<img/);
 });

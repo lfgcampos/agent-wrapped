@@ -128,8 +128,13 @@ test('names a family it has never seen rather than giving up on it', () => {
   assert.equal(displayModel('claude-fable-5-1'), 'Fable 5.1');
 });
 
-test('returns an unrecognisable id unchanged rather than inventing a name', () => {
-  assert.equal(displayModel('some-local-model'), 'some-local-model');
+test('shows an unrecognisable id as a generic label so a private name never reaches the card', () => {
+  assert.equal(displayModel('acme-corp-llm-proxy-v2'), 'other model');
+  assert.equal(
+    displayModel('arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123xyz'),
+    'other model',
+  );
+  assert.equal(displayModel('claude-3'), 'other model');
   assert.equal(displayModel(''), '');
 });
 
