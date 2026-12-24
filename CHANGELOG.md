@@ -9,10 +9,12 @@ Each released version needs a section here — the release workflow reads it as 
 ### Changed
 
 - **A model id the card does not recognise now reads "other model".** A company proxy name or a Bedrock ARN used to print as it was, so it could reach the share card and from there a public issue. Ids that name a Claude model, such as `claude-opus-5` or a Bedrock id that holds one, are unchanged.
+- **Breaking, small: `pruning.atRisk` in `--json` is now `pruning.cause`.** It is `"unset"`, `"disabled"` or `"short"` when history is being deleted, and `null` when it is not. The cards print the same sentences as before.
 - **Breaking, small: a `--since` run prints `"disk": null` in `--json`.** The run divided the whole size of each kept file by the window's active days. Those files also hold history from before the window. So `bytesPerDay` was too high. A full run is unchanged.
 
 ### Fixed
 
+- **The "SINCE YOUR LAST SNAPSHOT" block no longer prints an arrow between two figures that read the same.** It compared the raw values and printed the rounded ones. So 1.51M against 1.52M written read `1.5M  ↑ from 1.5M`. A row now reads `(unchanged)` when both printed figures are the same text. A row whose printed figures differ still shows its arrow.
 - **A `--since` run no longer counts session calls, turns, tool calls or overloads from before the cutoff.** A transcript written inside the window still holds its older lines, and the run counted those lines in the tool counts, the human turns, the overloads and the session calls. So "agent turns for every message you send" divided the window's calls by messages from all days. Each of these figures now counts only lines on or after the cutoff day, for Claude Code and for Codex. A full run is unchanged.
 - **A server overload that a transcript repeats is counted once.** A resumed session can duplicate whole transcripts. Tool calls, human turns and usage-limit events were already counted once. An overload line was counted each time. So the "server overloaded" figure of the battle scars and `signals.overloads` in `--json` were too high. Overload lines that share a `uuid` now count once, across all files. A line without a `uuid` still counts each time.
 - **"Save as image" no longer revokes the image's URL right after the click.** Some browsers start a download later than the click. In those browsers the PNG could be missing or empty, while the button said "Saved". The page now adds the download link to the document for the click. It revokes the URL 1 second later.
