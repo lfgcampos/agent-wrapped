@@ -45,7 +45,7 @@ Add `--html` for a self-contained page at `~/.agent-wrapped/card.html`. It has a
 
 - **No network calls.** No server, no account, no analytics, no version check.
 - **Zero runtime dependencies.** No third-party code to audit but this.
-- **It is about a thousand lines.** Read `src/` and confirm both claims yourself.
+- **It is under three thousand lines.** Read `src/` and confirm both claims yourself.
 
 It reads only the local history directories of the agents you have installed, always read-only. For Claude Code that is `~/.claude/projects` (your transcripts) and `~/.claude/settings.json` (to check your retention setting). For Codex that is `~/.codex/sessions`.
 
