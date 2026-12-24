@@ -32,8 +32,8 @@ snapshot per run so you can keep years of history without keeping years of trans
 
 ## Source
 
-- [GitHub repository](https://github.com/lfgcampos/agent-wrapped): about a thousand
-  lines of TypeScript, MIT licensed, readable in one sitting.
+- [GitHub repository](https://github.com/lfgcampos/agent-wrapped): under three
+  thousand lines of TypeScript, MIT licensed, readable in one sitting.
 - [npm package](https://www.npmjs.com/package/@lfgcampos/agent-wrapped): published with npm
   trusted publishing (OIDC), so every release carries a provenance attestation.
 

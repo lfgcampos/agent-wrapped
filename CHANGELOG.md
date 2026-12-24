@@ -2,13 +2,12 @@
 
 Notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-Each released version needs a section here — the release workflow reads it as the GitHub release body and refuses to publish without one.
+Each released version needs a section here — the release workflow reads it as the GitHub release body and refuses to publish without one. Unreleased entries are in [`changelog.d/`](changelog.d/).
 
 ## [Unreleased]
 
 ### Changed
 
-- **A model id the card does not recognise now reads "other model".** A company proxy name or a Bedrock ARN used to print as it was, so it could reach the share card and from there a public issue. Ids that name a Claude model, such as `claude-opus-5` or a Bedrock id that holds one, are unchanged.
 - **Breaking, small: `pruning.atRisk` in `--json` is now `pruning.cause`.** It is `"unset"`, `"disabled"` or `"short"` when history is being deleted, and `null` when it is not. The cards print the same sentences as before.
 - **Breaking, small: a `--since` run prints `"disk": null` in `--json`.** The run divided the whole size of each kept file by the window's active days. Those files also hold history from before the window. So `bytesPerDay` was too high. A full run is unchanged.
 

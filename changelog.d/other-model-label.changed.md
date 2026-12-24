@@ -1,0 +1,1 @@
+- **A model id the card does not recognise now reads "other model".** A company proxy name or a Bedrock ARN used to print as it was, so it could reach the share card and from there a public issue. Ids that name a Claude model, such as `claude-opus-5` or a Bedrock id that holds one, are unchanged.
