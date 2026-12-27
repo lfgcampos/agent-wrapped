@@ -104,6 +104,30 @@ test('still counts human turns that carry no uuid', async () => {
   assert.equal(signals.userMessages, 2);
 });
 
+test('does not count a prompt in a subagent transcript as a human turn', async () => {
+  const [transcript] = await file(humanLine('explore the repo'));
+  const { signals } = await parseAll([{ ...transcript!, fromSubagentDir: true }]);
+  assert.equal(signals.userMessages, 0);
+});
+
+test('does not count a sidechain user line in a main transcript as a human turn', async () => {
+  const line = JSON.stringify({ type: 'user', isSidechain: true, message: { content: 'explore the repo' } }) + '\n';
+  const { signals } = await parseAll(await file(line));
+  assert.equal(signals.userMessages, 0);
+});
+
+test('counts a user line with isSidechain false or absent as a human turn', async () => {
+  const flagged = JSON.stringify({ type: 'user', isSidechain: false, message: { content: 'hi' } }) + '\n';
+  const { signals } = await parseAll(await file(flagged + humanLine('hi')));
+  assert.equal(signals.userMessages, 2);
+});
+
+test('a skipped sidechain line does not claim its uuid from a later human turn', async () => {
+  const sidechain = JSON.stringify({ type: 'user', isSidechain: true, uuid: 'u-1', message: { content: 'hi' } }) + '\n';
+  const { signals } = await parseAll(await file(sidechain + humanLine('hi', 'u-1')));
+  assert.equal(signals.userMessages, 1);
+});
+
 test('deduplicates retried limit messages into one event', async () => {
   const contents =
     limitLine('2026-07-28T10:00:00.000Z', '1:30pm') +

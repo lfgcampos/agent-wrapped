@@ -85,6 +85,7 @@ async function parseFile(
   cutoff: string | undefined,
 ): Promise<void> {
   const sessionId = sessionIdOf(file);
+  const fromSubagent = (line: any): boolean => file.fromSubagentDir || line.isSidechain === true;
   const stream = createReadStream(file.path, { encoding: 'utf8' });
   const lines = createInterface({ input: stream, crlfDelay: Infinity });
   for await (const line of lines) {
@@ -130,7 +131,9 @@ async function parseFile(
     if (parsed?.type === 'user') {
       // Every tool result is also a "user" line. Only lines carrying actual
       // prose are turns a human took, and that is what the metric claims.
+      // A subagent's prompt is prose the main agent wrote, not the human.
       if (
+        !fromSubagent(parsed) &&
         !parsed.isMeta &&
         isHumanTurn(parsed.message) &&
         onOrAfter(parsed.timestamp ?? '', cutoff) &&
@@ -169,7 +172,7 @@ async function parseFile(
       cacheCreate: num(usage.cache_creation_input_tokens),
       cacheRead: num(usage.cache_read_input_tokens),
       project: file.project,
-      isSubagent: file.fromSubagentDir || parsed.isSidechain === true,
+      isSubagent: fromSubagent(parsed),
       skill:
         typeof parsed.attributionSkill === 'string' && parsed.attributionSkill
           ? parsed.attributionSkill

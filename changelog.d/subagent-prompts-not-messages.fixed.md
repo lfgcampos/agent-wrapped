@@ -1,0 +1,1 @@
+- **A subagent's prompt no longer counts as a message you sent.** The Claude Code source counted the prompt that the main agent gives to a subagent. So the "agent turns for every message you send" figure was too low. `humanTurns` in the snapshot and `signals.userMessages` in `--json` were too high.
