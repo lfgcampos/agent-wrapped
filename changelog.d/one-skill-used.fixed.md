@@ -1,0 +1,1 @@
+- **Both cards print "1 skill used" when all skill work comes from one skill.** They printed "1 skills used".

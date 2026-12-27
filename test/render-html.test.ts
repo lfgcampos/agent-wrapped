@@ -41,6 +41,13 @@ test('produces a self-contained page with no external requests', () => {
   assert.doesNotMatch(html, /<script\s+src=/i);
 });
 
+test('the skills line says "1 skill" for 1 and "skills" for 2', () => {
+  const card = (distinctSkills: number) =>
+    renderHtml([result({ stats: { ...stats, distinctSkills, topSkills: Array(distinctSkills).fill(stats.topSkills[0]) } })]);
+  assert.match(card(1), /\b1 skill used\b/);
+  assert.match(card(2), /\b2 skills used\b/);
+});
+
 test('carries the headline ratio and the skill denominator', () => {
   const html = renderHtml([result()]);
   assert.match(html, /399/);

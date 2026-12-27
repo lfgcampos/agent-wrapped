@@ -70,6 +70,13 @@ test('battle scars say "times" for a count of 2', () => {
   assert.match(out, / 2 {3}times the server was overloaded on you/);
 });
 
+test('the skills line says "1 skill" for 1 and "skills" for 2', () => {
+  const card = (distinctSkills: number) =>
+    renderTerminal(result({ stats: { ...stats, distinctSkills, topSkills: stats.topSkills.slice(0, distinctSkills) } }));
+  assert.match(card(1), /\b1 skill used\b/);
+  assert.match(card(2), /\b2 skills used\b/);
+});
+
 test('pairs subagent call share with subagent written share', () => {
   const out = renderTerminal(result());
   assert.match(out, /42%/);

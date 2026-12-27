@@ -71,7 +71,7 @@ function card(result: SourceResult): string {
   const skillsBlock = !omits('skills') && stats.topSkills.length > 0
     ? `<h2>How you work &mdash; % of words written inside a skill (${pct(stats.skillAttributedShare)} of all work)</h2>
   <table>${rows}</table>
-  <p class="sub">${stats.distinctSkills} skills used &middot; top 4 = ${pct(stats.topFourSkillShare)} of skill work</p>`
+  <p class="sub">${stats.distinctSkills} ${stats.distinctSkills === 1 ? 'skill' : 'skills'} used &middot; top 4 = ${pct(stats.topFourSkillShare)} of skill work</p>`
     : '';
 
   const cacheStat = !omits('cache')
