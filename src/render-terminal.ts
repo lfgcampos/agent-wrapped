@@ -136,7 +136,7 @@ export function renderTerminal(result: SourceResult): string {
       lines.push(`  ${bar(entry.share, max)}  ${pct(entry.share).padStart(3)}  ${shortSkill(entry.skill)}`);
     }
     lines.push(
-      `  ${' '.repeat(BAR_WIDTH)}       …${stats.distinctSkills} skills used · top 4 = ${pct(stats.topFourSkillShare)} of skill work`,
+      `  ${' '.repeat(BAR_WIDTH)}       …${stats.distinctSkills} ${stats.distinctSkills === 1 ? 'skill' : 'skills'} used · top 4 = ${pct(stats.topFourSkillShare)} of skill work`,
     );
   }
 
