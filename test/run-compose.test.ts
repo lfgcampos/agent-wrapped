@@ -10,6 +10,7 @@ import { claudeCode } from '../src/sources/claude-code/index.js';
 import { throwingSource } from './helpers/fake-source.js';
 import { localDay } from '../src/stats.js';
 import type { Source } from '../src/sources/types.js';
+import type { Snapshot } from '../src/types.js';
 import type { SourceOutcome } from '../src/pipeline.js';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -219,6 +220,80 @@ test('a fully-supporting source keeps every figure in --json — no regression f
   assert.deepEqual(one.stats.topSkills, good.result.stats.topSkills);
   assert.deepEqual(one.signals.limitEvents, good.result.signals.limitEvents);
   assert.equal(one.signals.overloads, good.result.signals.overloads);
+});
+
+const EARLIER: Snapshot = {
+  version: 1,
+  takenAt: '2026-07-01',
+  firstDay: '2026-06-01',
+  lastDay: '2026-06-30',
+  activeDays: 12,
+  calls: 340,
+  written: 5600,
+  readWriteRatio: 7.5,
+  cacheShare: 0.91,
+  subagentCallShare: 0.2,
+  currentStreak: 3,
+  longestStreak: 8,
+  weekendShare: 0.15,
+  peakHour: 14,
+  humanTurns: 42,
+  limitEvents: 2,
+  overloads: 4,
+  sessions: 9,
+  topSkill: 'brainstorming',
+  topModel: 'opus',
+  longestStretchMs: 3_600_000,
+  topTool: 'Bash',
+  toolCounts: { Bash: 10 },
+};
+
+test('--json nulls the unsupported figures of previous and delta.previous without mutating the result', async () => {
+  const good = await analyseSource(claudeCode, fixtureHome, { since: null, save: false, now: NOW });
+  if (!good.ok) throw new Error('expected the claude-code fixture to succeed');
+  const result = {
+    ...good.result,
+    unsupported: ['cache', 'skills', 'subagents', 'limitEvents'] as const,
+    previous: structuredClone(EARLIER),
+    delta: { previous: structuredClone(EARLIER), gapDays: 5 },
+  };
+  const before = structuredClone(result);
+
+  const one = JSON.parse(renderJson([claudeCode], [{ ok: true, result }])).sources['claude-code'];
+
+  const redacted = {
+    ...EARLIER,
+    cacheShare: null,
+    subagentCallShare: null,
+    topSkill: null,
+    limitEvents: null,
+    overloads: null,
+  };
+  assert.deepEqual(one.previous, redacted);
+  assert.deepEqual(one.delta, { previous: redacted, gapDays: 5 });
+  assert.deepEqual(result, before);
+});
+
+test('--json leaves previous and delta unchanged for a source that supports everything', async () => {
+  const good = await analyseSource(claudeCode, fixtureHome, { since: null, save: false, now: NOW });
+  if (!good.ok) throw new Error('expected the claude-code fixture to succeed');
+  const result = { ...good.result, unsupported: [], previous: EARLIER, delta: { previous: EARLIER, gapDays: 5 } };
+
+  const one = JSON.parse(renderJson([claudeCode], [{ ok: true, result }])).sources['claude-code'];
+
+  assert.deepEqual(one.previous, EARLIER);
+  assert.deepEqual(one.delta, { previous: EARLIER, gapDays: 5 });
+});
+
+test('--json keeps a null previous and delta null when figures are unsupported', async () => {
+  const good = await analyseSource(claudeCode, fixtureHome, { since: null, save: false, now: NOW });
+  if (!good.ok) throw new Error('expected the claude-code fixture to succeed');
+  const result = { ...good.result, unsupported: ['limitEvents'] as const, previous: null, delta: null };
+
+  const one = JSON.parse(renderJson([claudeCode], [{ ok: true, result }])).sources['claude-code'];
+
+  assert.equal(one.previous, null);
+  assert.equal(one.delta, null);
 });
 
 test('--html reports a failed source rather than silently writing only the successful one', async () => {
