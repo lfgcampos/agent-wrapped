@@ -1,0 +1,1 @@
+- **`--json` prints `null`, not a zero, for unsupported figures of the earlier snapshot.** `previous` and `delta.previous` now follow the same rule as `stats` and `signals`.

@@ -9,6 +9,7 @@ import type { SourceOutcome, SourceResult } from './pipeline.js';
 import { renderCards } from './render-terminal.js';
 import { parseSince } from './since.js';
 import { renderHtml } from './render-html.js';
+import type { Snapshot } from './types.js';
 
 /** A source that produced no card, paired with why. */
 type Failure = Extract<SourceOutcome, { ok: false }>;
@@ -184,6 +185,20 @@ function failureDetail(outcome: Failure): Record<string, unknown> {
   }
 }
 
+function redactSnapshot(
+  snapshot: Snapshot | null,
+  omits: (field: Unsupported) => boolean,
+): Record<string, unknown> | null {
+  if (!snapshot) return null;
+  return {
+    ...snapshot,
+    ...(omits('cache') ? { cacheShare: null } : {}),
+    ...(omits('subagents') ? { subagentCallShare: null } : {}),
+    ...(omits('skills') ? { topSkill: null } : {}),
+    ...(omits('limitEvents') ? { limitEvents: null, overloads: null } : {}),
+  };
+}
+
 /**
  * One successful source's payload, with every figure it declared unsupported
  * replaced by null.
@@ -223,6 +238,8 @@ function redactUnsupported(result: SourceResult): Record<string, unknown> {
       ...rest.signals,
       ...(omits('limitEvents') ? { limitEvents: null, overloads: null } : {}),
     },
+    previous: redactSnapshot(rest.previous, omits),
+    delta: rest.delta && { ...rest.delta, previous: redactSnapshot(rest.delta.previous, omits) },
   };
 }
 
