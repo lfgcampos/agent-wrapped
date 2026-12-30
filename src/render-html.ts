@@ -215,7 +215,7 @@ export function renderHtml(results: SourceResult[]): string {
     if (d.subCalls !== null && d.subWords !== null) {
       facts.push(d.subCalls + ' of calls were subagents, ' + d.subWords + ' of the words');
     }
-    facts.push(d.days + ' active days  ·  ' + d.from + ' to ' + d.to);
+    facts.push(d.days + (d.days === 1 ? ' active day' : ' active days') + '  ·  ' + d.from + ' to ' + d.to);
     facts.forEach((line, i) => c.fillText(line, 72, 452 + i * 38));
 
     c.fillStyle = '#57534e';
