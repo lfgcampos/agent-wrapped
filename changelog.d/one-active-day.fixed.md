@@ -1,0 +1,1 @@
+- **The saved share image says "1 active day", not "1 active days".**

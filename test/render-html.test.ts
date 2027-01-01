@@ -337,3 +337,23 @@ test('"Save as image" revokes the object URL in a later task, not right after cl
   later.forEach((callback) => callback());
   assert.deepEqual(log, ['append', 'click', 'remove', 'revoke']);
 });
+
+test('the share image says "1 active day" for 1 and "active days" for any other count', () => {
+  const facts = (activeDays: number) => {
+    const script = renderHtml([result({ stats: { ...stats, activeDays } })]).match(/<script>(.*)<\/script>/s)![1]!;
+    const drawn: string[] = [];
+    let press = () => {};
+    const context = { fillRect() {}, fillText: (text: string) => drawn.push(text) };
+    const elements: Record<string, unknown> = {
+      share: { addEventListener: (_: string, listener: () => void) => { press = listener; } },
+      sheet: { getContext: () => context, toBlob() {} },
+    };
+    new Function('document', script)({ getElementById: (id: string) => elements[id] });
+    press();
+    return drawn.join('\n');
+  };
+  assert.match(facts(1), /^1 active day  ·  2026-07-16 to 2026-08-24$/m);
+  for (const n of [0, 2, 31]) {
+    assert.match(facts(n), new RegExp(`^${n} active days  ·  2026-07-16 to 2026-08-24$`, 'm'));
+  }
+});
