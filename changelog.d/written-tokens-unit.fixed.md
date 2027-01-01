@@ -1,0 +1,1 @@
+- **The snapshot comparison no longer prints a small written-token count as `0.0M`.** The "written" row prints thousands as `400K`, and a count below 1,000 as the plain number. A change from 10,000 to 40,000 no longer reads as `(unchanged)`.

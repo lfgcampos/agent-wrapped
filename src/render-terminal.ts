@@ -35,6 +35,13 @@ export function gb(bytes: number): string {
   return mb >= 1000 ? `${(bytes / 1e9).toFixed(1)} GB` : `${mb} MB`;
 }
 
+/** Like gb(), the unit is chosen on the rounded figure, so 999,500 reads "1.0M", not "1000K". */
+function tokens(n: number): string {
+  if (n < 1000) return `${n}`;
+  const thousands = Math.round(n / 1000);
+  return thousands >= 1000 ? `${(n / 1e6).toFixed(1)}M` : `${thousands}K`;
+}
+
 /**
  * Why transcripts are being deleted, without a final period; both cards use it.
  * A configured cleanupPeriodDays is named, because the default no longer applies.
@@ -188,7 +195,7 @@ export function renderTerminal(result: SourceResult): string {
     lines.push('');
     lines.push(`  SINCE YOUR LAST SNAPSHOT   (${p.takenAt}, ${days(daysApart)} ago)`);
     lines.push(`     ratio     ${arrow(stats.readWriteRatio, p.readWriteRatio, (n) => `${Math.round(n)} : 1`)}`);
-    lines.push(`     written   ${arrow(stats.written, p.written, (n) => `${(n / 1e6).toFixed(1)}M`)}`);
+    lines.push(`     written   ${arrow(stats.written, p.written, tokens)}`);
     lines.push(`     streak    ${arrow(rhythm.currentStreak, p.currentStreak, (n) => days(Math.round(n)))}`);
     // Omitted rather than faked when the previous snapshot predates the field.
     if (p.longestStretchMs !== undefined) {

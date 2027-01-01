@@ -114,6 +114,21 @@ test('a source with no pruning advice gets no retention warning', () => {
   assert.doesNotMatch(renderTerminal(result({ pruning: null })), /cleanupPeriodDays/);
 });
 
+test('the written row picks the unit on the rounded figure', () => {
+  const row = (now: number, before: number) => {
+    const out = renderTerminal(result({
+      stats: { ...stats, written: now },
+      delta: { previous: { ...priorSnapshot, written: before }, gapDays: 0 },
+    }));
+    return /written {3}(.*)/.exec(out)?.[1];
+  };
+  assert.equal(row(40_000, 10_000), '40K  ↑ from 10K');
+  assert.equal(row(400_000, 999), '400K  ↑ from 999');
+  assert.equal(row(999_500, 999_499), '1.0M  ↑ from 999K');
+  assert.equal(row(27_600_000, 1_000), '27.6M  ↑ from 1K');
+  assert.equal(row(40_400, 40_000), '40K  (unchanged)');
+});
+
 test('gb() picks the unit on the rounded value, so it never prints "1000 MB"', () => {
   assert.equal(gb(999.4e6), '999 MB');
   assert.equal(gb(999.5e6), '1.0 GB', 'the first byte count that rounds to 1000 MB');
